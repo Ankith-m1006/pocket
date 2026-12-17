@@ -1,0 +1,346 @@
+import pytest
+
+from pocket import reader
+from pocket.reader import (
+    ACCESS_DENIED_MSG,
+    PAT_EXPAND_COLLAPSE,
+    PAT_INVOKE,
+    PAT_SELECTION_ITEM,
+    PAT_TOGGLE,
+    PAT_VALUE,
+    ReaderError,
+    WindowSession,
+    read_window,
+    session_for,
+)
+
+
+class FakePattern:
+    def __init__(self):
+        self.calls = []
+
+    def Invoke(self):
+        self.calls.append("Invoke")
+
+    def Toggle(self):
+        self.calls.append("Toggle")
+
+    def Select(self):
+        self.calls.append("Select")
+
+    def Expand(self):
+        self.calls.append("Expand")
+
+    def SetValue(self, value):
+        self.calls.append(("SetValue", value))
+
+
+class FakeElement:
+    def __init__(self, name="", control_type=None, rect=None, children=None, props=None):
+        self.props = {
+            reader.P_NAME: name,
+            reader.P_CONTROL_TYPE: control_type,
+            reader.P_BOUNDING_RECT: rect,
+            reader.P_IS_ENABLED: True,
+            reader.P_IS_OFFSCREEN: False,
+            reader.P_IS_PASSWORD: False,
+            reader.P_PROCESS_ID: 4242,
+            reader.P_VALUE: None,
+            reader.P_HAS_INVOKE: False,
+            reader.P_HAS_TOGGLE: False,
+            reader.P_HAS_SELECTION_ITEM: False,
+            reader.P_HAS_EXPAND_COLLAPSE: False,
+            reader.P_HAS_VALUE: False,
+        }
+        if props:
+            self.props.update(props)
+        self.children = children or []
+        self.patterns = {}
+
+    @property
+    def CachedChildren(self):
+        return list(self.children) or None
+
+    def GetCachedPropertyValueEx(self, prop, ignore_default):
+        return self.props.get(prop)
+
+    def BuildUpdatedCache(self, request):
+        self.cache_request = request
+        return self
+
+    def GetCurrentPattern(self, pattern_id):
+        return self.patterns.get(pattern_id)
+
+
+class FakeAutomation:
+    def __init__(self, root):
+        self.root = root
+
+    def ElementFromHandle(self, handle):
+        return self.root
+
+    def CreateCacheRequest(self):
+        return FakeCacheRequest()
+
+
+class FakeCacheRequest:
+    def __init__(self):
+        self.properties = []
+        self.TreeScope = None
+
+    def AddProperty(self, prop):
+        self.properties.append(prop)
+
+
+class FakeUser32:
+    def __init__(self, alive=True, pid=4242):
+        self.alive = alive
+        self.pid = pid
+
+    def IsWindow(self, hwnd):
+        return self.alive
+
+    def GetWindowThreadProcessId(self, hwnd, out_pid):
+        out_pid._obj.value = self.pid
+        return 7
+
+    def GetWindowTextW(self, hwnd, buf, size):
+        buf.value = "Fake Window"
+        return 12
+
+
+def make_root(children):
+    return FakeElement(
+        name="Test Window", control_type=50032, rect=(0, 0, 400, 300), children=children
+    )
+
+
+@pytest.fixture
+def fake_user32(monkeypatch):
+    user32 = FakeUser32()
+    monkeypatch.setattr(reader, "_user32", lambda: user32)
+    return user32
+
+
+def test_read_window_uses_cache_request_and_builds_controls(fake_user32):
+    button = FakeElement(
+        name="Seven",
+        control_type=50000,
+        rect=(10, 20, 60, 60),
+        props={reader.P_HAS_INVOKE: True},
+    )
+    edit = FakeElement(
+        name="",
+        control_type=50004,
+        rect=(0, 100, 200, 130),
+        props={reader.P_HAS_VALUE: True, reader.P_VALUE: "123"},
+    )
+    hidden = FakeElement(
+        name="Offstage",
+        control_type=50000,
+        rect=(0, 0, 20, 20),
+        props={reader.P_IS_OFFSCREEN: True},
+    )
+    empty = FakeElement(name="", control_type=50020, rect=(0, 0, 20, 20))
+    ignored = FakeElement(name="Pane", control_type=50012, rect=(0, 0, 400, 300))
+    root = make_root([button, hidden, empty, edit, ignored])
+
+    snapshot = read_window(12345, automation=FakeAutomation(root))
+
+    assert snapshot["window"] == {"title": "Test Window", "process": ""}
+    assert snapshot["truncated"] is False
+    assert snapshot["read_ms"] >= 0
+    assert [c["id"] for c in snapshot["controls"]] == ["c1", "c2"]
+    assert snapshot["controls"][0] == {
+        "id": "c1",
+        "type": "Button",
+        "name": "Seven",
+        "enabled": True,
+        "rect": [10, 20, 50, 40],
+        "actions": ["press"],
+        "value": None,
+        "parent": None,
+        "sensitive": False,
+    }
+    assert snapshot["controls"][1]["actions"] == ["set_value"]
+    assert snapshot["controls"][1]["value"] == "123"
+    assert root.cache_request.properties == list(reader.CACHE_PROPERTIES)
+    assert root.cache_request.TreeScope == reader.TREE_SCOPE_SUBTREE
+    assert session_for(snapshot["snapshot_id"]) is not None
+
+
+def test_password_field_is_sensitive_and_value_is_never_read(fake_user32):
+    password = FakeElement(
+        name="Password",
+        control_type=50004,
+        rect=(0, 0, 200, 30),
+        props={
+            reader.P_IS_PASSWORD: True,
+            reader.P_HAS_VALUE: True,
+            reader.P_VALUE: "secret",
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([password])))
+    assert snapshot["controls"][0]["sensitive"] is True
+    assert snapshot["controls"][0]["value"] is None
+    assert snapshot["controls"][0]["actions"] == ["set_value"]
+
+
+def test_parent_ids_and_nested_controls(fake_user32):
+    child = FakeElement(name="Child", control_type=50007, rect=(0, 10, 100, 30))
+    child.props[reader.P_HAS_SELECTION_ITEM] = True
+    parent = FakeElement(
+        name="Files",
+        control_type=50024,
+        rect=(0, 0, 100, 200),
+        children=[child],
+        props={reader.P_HAS_EXPAND_COLLAPSE: True},
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([parent])))
+    controls = {c["id"]: c for c in snapshot["controls"]}
+    assert controls["c1"]["type"] == "TreeItem"
+    assert controls["c1"]["actions"] == ["expand"]
+    assert controls["c2"]["parent"] == "c1"
+    assert controls["c2"]["actions"] == ["select"]
+
+
+def test_limit_and_time_budget_set_truncated(fake_user32):
+    children = [
+        FakeElement(name=f"B{i}", control_type=50000, rect=(i, 0, 20, 20))
+        for i in range(10)
+    ]
+    snapshot = read_window(12345, limit=3, automation=FakeAutomation(make_root(children)))
+    assert len(snapshot["controls"]) == 3
+    assert snapshot["truncated"] is True
+
+    snapshot = read_window(
+        12345, budget_s=0, automation=FakeAutomation(make_root(list(children)))
+    )
+    assert snapshot["controls"] == []
+    assert snapshot["truncated"] is True
+
+
+def test_exact_limit_with_nothing_left_is_not_truncated(fake_user32):
+    children = [FakeElement(name="Only", control_type=50000, rect=(0, 0, 20, 20))]
+    snapshot = read_window(12345, limit=1, automation=FakeAutomation(make_root(children)))
+    assert snapshot["truncated"] is False
+
+
+def test_all_pattern_actions(fake_user32):
+    element = FakeElement(
+        name="Do everything",
+        control_type=50003,
+        rect=(0, 0, 100, 30),
+        props={
+            reader.P_HAS_INVOKE: True,
+            reader.P_HAS_TOGGLE: True,
+            reader.P_HAS_SELECTION_ITEM: True,
+            reader.P_HAS_EXPAND_COLLAPSE: True,
+            reader.P_HAS_VALUE: True,
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([element])))
+    assert snapshot["controls"][0]["actions"] == [
+        "press",
+        "toggle",
+        "select",
+        "expand",
+        "set_value",
+    ]
+
+
+def test_window_gone(fake_user32):
+    fake_user32.alive = False
+    with pytest.raises(ReaderError, match="window is gone"):
+        read_window(12345, automation=FakeAutomation(make_root([])))
+
+
+def test_elevated_window_is_access_denied(fake_user32):
+    root = FakeElement(
+        name="Admin",
+        control_type=50032,
+        rect=(0, 0, 100, 100),
+        props={reader.P_PROCESS_ID: 999},
+    )
+    session = WindowSession(12345, automation=FakeAutomation(root))
+    with pytest.raises(ReaderError, match=ACCESS_DENIED_MSG):
+        session.read()
+
+
+def make_session():
+    def element(name, control_type, props=None):
+        return FakeElement(
+            name=name, control_type=control_type, rect=(0, 0, 100, 30), props=props
+        )
+
+    button = element("Seven", 50000, {reader.P_HAS_INVOKE: True})
+    button.patterns[PAT_INVOKE] = FakePattern()
+    toggle = element("Sound", 50002, {reader.P_HAS_TOGGLE: True})
+    toggle.patterns[PAT_TOGGLE] = FakePattern()
+    select = element("Item", 50007, {reader.P_HAS_SELECTION_ITEM: True})
+    select.patterns[PAT_SELECTION_ITEM] = FakePattern()
+    tree = element("Files", 50024, {reader.P_HAS_EXPAND_COLLAPSE: True})
+    tree.patterns[PAT_EXPAND_COLLAPSE] = FakePattern()
+    edit = element("Notes", 50004, {reader.P_HAS_VALUE: True})
+    edit.patterns[PAT_VALUE] = FakePattern()
+    disabled = element(
+        "Frozen", 50000, {reader.P_HAS_INVOKE: True, reader.P_IS_ENABLED: False}
+    )
+    disabled.patterns[PAT_INVOKE] = FakePattern()
+    password = element(
+        "Password", 50004, {reader.P_IS_PASSWORD: True, reader.P_HAS_VALUE: True}
+    )
+    password.patterns[PAT_VALUE] = FakePattern()
+    root = make_root([button, toggle, select, tree, edit, disabled, password])
+    session = WindowSession(12345, automation=FakeAutomation(root))
+    return session, session.read()
+
+
+def test_act_uses_live_elements(fake_user32):
+    session, snapshot = make_session()
+    sid = snapshot["snapshot_id"]
+    session.act(sid, "c1", "press")
+    session.act(sid, "c2", "toggle")
+    session.act(sid, "c3", "select")
+    session.act(sid, "c4", "expand")
+    session.act(sid, "c5", "set_value", value="hello")
+
+    assert session._elements["c1"].patterns[PAT_INVOKE].calls == ["Invoke"]
+    assert session._elements["c2"].patterns[PAT_TOGGLE].calls == ["Toggle"]
+    assert session._elements["c3"].patterns[PAT_SELECTION_ITEM].calls == ["Select"]
+    assert session._elements["c4"].patterns[PAT_EXPAND_COLLAPSE].calls == ["Expand"]
+    assert session._elements["c5"].patterns[PAT_VALUE].calls == [("SetValue", "hello")]
+
+
+def test_act_refuses_bad_requests(fake_user32):
+    session, first = make_session()
+    old = first["snapshot_id"]
+    current = session.read()["snapshot_id"]
+
+    with pytest.raises(ReaderError, match="unknown snapshot id"):
+        session.act("snope", "c1", "press")
+    with pytest.raises(ReaderError, match="old snapshot id"):
+        session.act(old, "c1", "press")
+    with pytest.raises(ReaderError, match="unknown control id 'c99'"):
+        session.act(current, "c99", "press")
+    with pytest.raises(ReaderError, match="unsupported action 'expand' for 'c1'"):
+        session.act(current, "c1", "expand")
+    with pytest.raises(ReaderError, match="disabled"):
+        session.act(current, "c6", "press")
+    with pytest.raises(ReaderError, match="password field"):
+        session.act(current, "c7", "set_value", value="no")
+    with pytest.raises(ReaderError, match="set_value needs a value"):
+        session.act(current, "c5", "set_value")
+
+
+def test_act_refuses_action_without_a_pattern(fake_user32):
+    element = FakeElement(
+        name="Liar",
+        control_type=50000,
+        rect=(0, 0, 10, 10),
+        props={reader.P_HAS_INVOKE: True},
+    )
+    session = WindowSession(12345, automation=FakeAutomation(make_root([element])))
+    snapshot = session.read()
+    with pytest.raises(ReaderError, match="press is not supported"):
+        session.act(snapshot["snapshot_id"], "c1", "press")
