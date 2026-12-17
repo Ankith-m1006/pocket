@@ -4,6 +4,11 @@ import ctypes
 import time
 import uuid
 
+try:
+    from _ctypes import COMError as _COMError
+except ImportError:  # pragma: no cover - Windows only
+    _COMError = ()
+
 # UIA property ids (UIAutomationClient.h)
 P_CONTROL_TYPE = 30003
 P_NAME = 30005
@@ -79,6 +84,10 @@ def _com_error_text(exc):
 
 def _is_access_denied(exc):
     return getattr(exc, "hresult", None) == -2147024891  # E_ACCESSDENIED
+
+
+def _is_com_error(exc):
+    return isinstance(exc, _COMError)
 
 
 def _automation_client():
@@ -163,14 +172,20 @@ def list_windows():
 def _rect(value):
     if value is None:
         return None
-    try:
-        left, top, right, bottom = value.left, value.top, value.right, value.bottom
-    except AttributeError:
+    if hasattr(value, "left") and hasattr(value, "top"):
+        left, top = value.left, value.top
+        if hasattr(value, "right") and hasattr(value, "bottom"):
+            width, height = value.right - left, value.bottom - top
+        elif hasattr(value, "width") and hasattr(value, "height"):
+            width, height = value.width, value.height
+        else:
+            return None
+    else:
         try:
-            left, top, right, bottom = value
+            left, top, width, height = value
         except (TypeError, ValueError):
             return None
-    width, height = int(right - left), int(bottom - top)
+    width, height = int(width), int(height)
     if width <= 0 or height <= 0:
         return None
     return [int(left), int(top), width, height]
@@ -178,6 +193,13 @@ def _rect(value):
 
 def _cached(element, prop):
     return element.GetCachedPropertyValueEx(prop, True)
+
+
+def _cached_children(element):
+    getter = getattr(element, "GetCachedChildren", None)
+    if callable(getter):
+        return getter()
+    return element.CachedChildren
 
 
 def _new_id(prefix):
@@ -226,7 +248,9 @@ def _make_control(element, control_id, parent_id):
     except Exception as exc:
         if _is_access_denied(exc):
             raise ReaderError(ACCESS_DENIED_MSG) from exc
-        return None
+        if _is_com_error(exc):
+            return None
+        raise
 
 
 def _walk(root, limit, deadline):
@@ -252,22 +276,23 @@ def _walk(root, limit, deadline):
             else:
                 controls.append(control)
                 elements[control_id] = element
-        try:
-            children = element.CachedChildren
-        except Exception:
-            children = None
+        children = _cached_children(element)
         if children:
-            for child in reversed(list(children)):
-                stack.append((child, control_id, False))
+            for index in range(int(children.Length) - 1, -1, -1):
+                child = children.GetElement(index)
+                if child:
+                    stack.append((child, control_id, False))
     return controls, elements, truncated
 
 
 def _pattern(element, pattern_id, interface=None):
     pattern = element.GetCurrentPattern(pattern_id)
-    if pattern is None:
+    if not pattern:
         return None
     if interface is not None and hasattr(pattern, "QueryInterface"):
-        return pattern.QueryInterface(interface)
+        pattern = pattern.QueryInterface(interface)
+        if not pattern:
+            return None
     return pattern
 
 
@@ -297,13 +322,15 @@ class WindowSession:
         pid = _window_pid(self.handle)
         try:
             root = automation.ElementFromHandle(self.handle)
-            if root is None:
+            if not root:
                 raise ReaderError(WINDOW_GONE_MSG)
             request = automation.CreateCacheRequest()
             for prop in CACHE_PROPERTIES:
                 request.AddProperty(prop)
             request.TreeScope = TREE_SCOPE_SUBTREE
             root = root.BuildUpdatedCache(request)
+            if not root:
+                raise ReaderError(WINDOW_GONE_MSG)
             root_pid = _cached(root, P_PROCESS_ID)
             title = str(_cached(root, P_NAME) or "") or _window_title(self.handle)
         except ReaderError:
@@ -311,22 +338,41 @@ class WindowSession:
         except Exception as exc:
             if _is_access_denied(exc):
                 raise ReaderError(ACCESS_DENIED_MSG) from exc
-            raise ReaderError(f"could not read window: {_com_error_text(exc)}") from exc
+            if _is_com_error(exc):
+                raise ReaderError(f"could not read window: {_com_error_text(exc)}") from exc
+            raise
         if root_pid is not None and pid and int(root_pid) != int(pid):
             raise ReaderError(ACCESS_DENIED_MSG)
 
-        controls, elements, truncated = _walk(root, int(limit), deadline)
+        try:
+            controls, elements, truncated = _walk(root, int(limit), deadline)
+        except ReaderError:
+            raise
+        except Exception as exc:
+            if _is_access_denied(exc):
+                raise ReaderError(ACCESS_DENIED_MSG) from exc
+            if _is_com_error(exc):
+                raise ReaderError(f"could not read window: {_com_error_text(exc)}") from exc
+            raise
         self.snapshot_id = _new_id("s")
         self._seen_snapshots.add(self.snapshot_id)
         self._controls = {c["id"]: c for c in controls}
         self._elements = elements
-        return {
+        snapshot = {
             "snapshot_id": self.snapshot_id,
             "window": {"title": title, "process": _process_name(pid)},
             "controls": controls,
             "truncated": truncated,
             "read_ms": int((time.perf_counter() - start) * 1000),
         }
+        if not controls:
+            if truncated:
+                snapshot["empty_reason"] = (
+                    "no controls were found before the read limit or time budget was reached"
+                )
+            else:
+                snapshot["empty_reason"] = "no controls were found in this window"
+        return snapshot
 
     def act(self, snapshot_id, control_id, action, value=None):
         if snapshot_id not in self._seen_snapshots:
@@ -386,6 +432,9 @@ def read_window(handle, limit=400, budget_s=2.0, automation=None):
     """Read one window into a Snapshot and remember its session."""
     session = WindowSession(handle, automation=automation)
     snapshot = session.read(limit=limit, budget_s=budget_s)
+    for snapshot_id, existing in list(_SESSIONS.items()):
+        if existing.handle == session.handle:
+            del _SESSIONS[snapshot_id]
     _SESSIONS[snapshot["snapshot_id"]] = session
     return snapshot
 

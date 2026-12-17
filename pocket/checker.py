@@ -1,5 +1,7 @@
 """Plain-code checks on screens written by the model, plus a built-in fallback."""
 
+import re
+
 LAYOUTS = {"grid", "list", "row"}
 EMPHASIS = {"normal", "primary", "danger"}
 MAX_COLUMNS = 5
@@ -38,6 +40,16 @@ CONFIRM_WORDS = (
 GRID_TYPES = {"Button", "CheckBox", "RadioButton"}
 
 
+def _confirm_pattern():
+    parts = []
+    for word in sorted(CONFIRM_WORDS, key=len, reverse=True):
+        parts.append(r"\s+".join(re.escape(part) for part in word.split()))
+    return re.compile(r"\b(?:" + "|".join(parts) + r")\b", re.IGNORECASE)
+
+
+_CONFIRM_RE = _confirm_pattern()
+
+
 def check_screen(snapshot, screen):
     """Return {"ok", "errors", "missing"} for a screen against its snapshot."""
     errors = []
@@ -48,6 +60,7 @@ def check_screen(snapshot, screen):
         errors.append("wrong snapshot_id")
 
     used = []
+    item_count = 0
     for number, section in enumerate(screen.get("sections", []), 1):
         layout = section.get("layout")
         if layout not in LAYOUTS:
@@ -60,6 +73,7 @@ def check_screen(snapshot, screen):
         ):
             errors.append(f"columns {columns!r} outside 1-5 in section {number}")
         items = section.get("items", [])
+        item_count += len(items)
         if len(items) > MAX_ITEMS:
             errors.append(f"more than 60 items in section {number}")
         for item in items:
@@ -81,6 +95,9 @@ def check_screen(snapshot, screen):
         if control_id in seen:
             errors.append(f"duplicate id {control_id!r}")
         seen.add(control_id)
+
+    if item_count == 0:
+        errors.append("screen has no items")
 
     missing = [
         c["id"]
@@ -145,5 +162,5 @@ def fallback_screen(snapshot):
 
 def needs_confirmation(control):
     """True when a control's name looks like delete, send, pay, close and similar."""
-    name = str(control.get("name") or "").lower()
-    return any(word in name for word in CONFIRM_WORDS)
+    name = str(control.get("name") or "")
+    return bool(_CONFIRM_RE.search(name))

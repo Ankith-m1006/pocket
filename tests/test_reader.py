@@ -35,6 +35,37 @@ class FakePattern:
         self.calls.append(("SetValue", value))
 
 
+class FakeNullPointer:
+    """Like a null COM interface pointer: falsy, but not None."""
+
+    def __bool__(self):
+        return False
+
+
+class FakeElementArray:
+    """Like IUIAutomationElementArray: only Length and GetElement(i)."""
+
+    def __init__(self, elements):
+        self._elements = list(elements)
+
+    @property
+    def Length(self):
+        return len(self._elements)
+
+    def GetElement(self, index):
+        return self._elements[index]
+
+
+class FakeRect:
+    """Like the RECT structure returned by COM."""
+
+    def __init__(self, left, top, right, bottom):
+        self.left = left
+        self.top = top
+        self.right = right
+        self.bottom = bottom
+
+
 class FakeElement:
     def __init__(self, name="", control_type=None, rect=None, children=None, props=None):
         self.props = {
@@ -57,9 +88,10 @@ class FakeElement:
         self.children = children or []
         self.patterns = {}
 
-    @property
-    def CachedChildren(self):
-        return list(self.children) or None
+    def GetCachedChildren(self):
+        if not self.children:
+            return FakeNullPointer()
+        return FakeElementArray(self.children)
 
     def GetCachedPropertyValueEx(self, prop, ignore_default):
         return self.props.get(prop)
@@ -69,7 +101,7 @@ class FakeElement:
         return self
 
     def GetCurrentPattern(self, pattern_id):
-        return self.patterns.get(pattern_id)
+        return self.patterns.get(pattern_id, FakeNullPointer())
 
 
 class FakeAutomation:
@@ -77,7 +109,7 @@ class FakeAutomation:
         self.root = root
 
     def ElementFromHandle(self, handle):
-        return self.root
+        return self.root if self.root else FakeNullPointer()
 
     def CreateCacheRequest(self):
         return FakeCacheRequest()
@@ -111,7 +143,10 @@ class FakeUser32:
 
 def make_root(children):
     return FakeElement(
-        name="Test Window", control_type=50032, rect=(0, 0, 400, 300), children=children
+        name="Test Window",
+        control_type=50032,
+        rect=FakeRect(0, 0, 400, 300),
+        children=children,
     )
 
 
@@ -122,27 +157,34 @@ def fake_user32(monkeypatch):
     return user32
 
 
+@pytest.fixture(autouse=True)
+def clear_sessions():
+    reader._SESSIONS.clear()
+    yield
+    reader._SESSIONS.clear()
+
+
 def test_read_window_uses_cache_request_and_builds_controls(fake_user32):
     button = FakeElement(
         name="Seven",
         control_type=50000,
-        rect=(10, 20, 60, 60),
+        rect=FakeRect(10, 20, 60, 60),
         props={reader.P_HAS_INVOKE: True},
     )
     edit = FakeElement(
         name="",
         control_type=50004,
-        rect=(0, 100, 200, 130),
+        rect=FakeRect(0, 100, 200, 130),
         props={reader.P_HAS_VALUE: True, reader.P_VALUE: "123"},
     )
     hidden = FakeElement(
         name="Offstage",
         control_type=50000,
-        rect=(0, 0, 20, 20),
+        rect=FakeRect(0, 0, 20, 20),
         props={reader.P_IS_OFFSCREEN: True},
     )
-    empty = FakeElement(name="", control_type=50020, rect=(0, 0, 20, 20))
-    ignored = FakeElement(name="Pane", control_type=50012, rect=(0, 0, 400, 300))
+    empty = FakeElement(name="", control_type=50020, rect=FakeRect(0, 0, 20, 20))
+    ignored = FakeElement(name="Pane", control_type=50012, rect=FakeRect(0, 0, 400, 300))
     root = make_root([button, hidden, empty, edit, ignored])
 
     snapshot = read_window(12345, automation=FakeAutomation(root))
@@ -173,7 +215,7 @@ def test_password_field_is_sensitive_and_value_is_never_read(fake_user32):
     password = FakeElement(
         name="Password",
         control_type=50004,
-        rect=(0, 0, 200, 30),
+        rect=FakeRect(0, 0, 200, 30),
         props={
             reader.P_IS_PASSWORD: True,
             reader.P_HAS_VALUE: True,
@@ -187,12 +229,12 @@ def test_password_field_is_sensitive_and_value_is_never_read(fake_user32):
 
 
 def test_parent_ids_and_nested_controls(fake_user32):
-    child = FakeElement(name="Child", control_type=50007, rect=(0, 10, 100, 30))
+    child = FakeElement(name="Child", control_type=50007, rect=FakeRect(0, 10, 100, 30))
     child.props[reader.P_HAS_SELECTION_ITEM] = True
     parent = FakeElement(
         name="Files",
         control_type=50024,
-        rect=(0, 0, 100, 200),
+        rect=FakeRect(0, 0, 100, 200),
         children=[child],
         props={reader.P_HAS_EXPAND_COLLAPSE: True},
     )
@@ -206,7 +248,7 @@ def test_parent_ids_and_nested_controls(fake_user32):
 
 def test_limit_and_time_budget_set_truncated(fake_user32):
     children = [
-        FakeElement(name=f"B{i}", control_type=50000, rect=(i, 0, 20, 20))
+        FakeElement(name=f"B{i}", control_type=50000, rect=FakeRect(i, 0, i + 20, 20))
         for i in range(10)
     ]
     snapshot = read_window(12345, limit=3, automation=FakeAutomation(make_root(children)))
@@ -221,7 +263,7 @@ def test_limit_and_time_budget_set_truncated(fake_user32):
 
 
 def test_exact_limit_with_nothing_left_is_not_truncated(fake_user32):
-    children = [FakeElement(name="Only", control_type=50000, rect=(0, 0, 20, 20))]
+    children = [FakeElement(name="Only", control_type=50000, rect=FakeRect(0, 0, 20, 20))]
     snapshot = read_window(12345, limit=1, automation=FakeAutomation(make_root(children)))
     assert snapshot["truncated"] is False
 
@@ -230,7 +272,7 @@ def test_all_pattern_actions(fake_user32):
     element = FakeElement(
         name="Do everything",
         control_type=50003,
-        rect=(0, 0, 100, 30),
+        rect=FakeRect(0, 0, 100, 30),
         props={
             reader.P_HAS_INVOKE: True,
             reader.P_HAS_TOGGLE: True,
@@ -259,7 +301,7 @@ def test_elevated_window_is_access_denied(fake_user32):
     root = FakeElement(
         name="Admin",
         control_type=50032,
-        rect=(0, 0, 100, 100),
+        rect=FakeRect(0, 0, 100, 100),
         props={reader.P_PROCESS_ID: 999},
     )
     session = WindowSession(12345, automation=FakeAutomation(root))
@@ -270,7 +312,7 @@ def test_elevated_window_is_access_denied(fake_user32):
 def make_session():
     def element(name, control_type, props=None):
         return FakeElement(
-            name=name, control_type=control_type, rect=(0, 0, 100, 30), props=props
+            name=name, control_type=control_type, rect=FakeRect(0, 0, 100, 30), props=props
         )
 
     button = element("Seven", 50000, {reader.P_HAS_INVOKE: True})
@@ -337,10 +379,115 @@ def test_act_refuses_action_without_a_pattern(fake_user32):
     element = FakeElement(
         name="Liar",
         control_type=50000,
-        rect=(0, 0, 10, 10),
+        rect=FakeRect(0, 0, 10, 10),
         props={reader.P_HAS_INVOKE: True},
     )
     session = WindowSession(12345, automation=FakeAutomation(make_root([element])))
     snapshot = session.read()
     with pytest.raises(ReaderError, match="press is not supported"):
         session.act(snapshot["snapshot_id"], "c1", "press")
+
+
+def test_cached_children_array_only_has_length_and_get_element():
+    child = FakeElement(name="Seven", control_type=50000, rect=FakeRect(0, 0, 10, 10))
+    array = FakeElementArray([child])
+    assert not hasattr(array, "__iter__")
+    assert not hasattr(array, "__getitem__")
+    assert array.Length == 1
+    assert array.GetElement(0) is child
+
+
+def test_cached_children_property_still_works(fake_user32):
+    class PropertyChildrenElement(FakeElement):
+        GetCachedChildren = None
+
+        @property
+        def CachedChildren(self):
+            if not self.children:
+                return FakeNullPointer()
+            return FakeElementArray(self.children)
+
+    button = PropertyChildrenElement(
+        name="Seven", control_type=50000, rect=FakeRect(0, 0, 10, 10)
+    )
+    root = PropertyChildrenElement(
+        name="Test Window",
+        control_type=50032,
+        rect=FakeRect(0, 0, 100, 100),
+        children=[button],
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(root))
+    assert [c["name"] for c in snapshot["controls"]] == ["Seven"]
+
+
+def test_uia_double_array_rect_is_left_top_width_height(fake_user32):
+    button = FakeElement(
+        name="Seven",
+        control_type=50000,
+        props={reader.P_BOUNDING_RECT: (10.0, 20.0, 50.0, 40.0)},
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([button])))
+    assert snapshot["controls"][0]["rect"] == [10, 20, 50, 40]
+
+
+def test_zero_controls_reports_empty_reason(fake_user32):
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([])))
+    assert snapshot["controls"] == []
+    assert snapshot["empty_reason"] == "no controls were found in this window"
+
+    button = FakeElement(name="Seven", control_type=50000, rect=FakeRect(0, 0, 10, 10))
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([button])))
+    assert "empty_reason" not in snapshot
+
+    snapshot = read_window(
+        12345, budget_s=0, automation=FakeAutomation(make_root([button]))
+    )
+    assert snapshot["controls"] == []
+    assert snapshot["truncated"] is True
+    assert "empty_reason" in snapshot
+
+
+def test_programming_error_in_property_surfaces(fake_user32):
+    class BrokenElement(FakeElement):
+        def GetCachedPropertyValueEx(self, prop, ignore_default):
+            if prop == reader.P_NAME:
+                raise TypeError("broken property")
+            return super().GetCachedPropertyValueEx(prop, ignore_default)
+
+    element = BrokenElement(name="x", control_type=50000, rect=FakeRect(0, 0, 10, 10))
+    with pytest.raises(TypeError, match="broken property"):
+        read_window(12345, automation=FakeAutomation(make_root([element])))
+
+
+def test_programming_error_in_children_surfaces(fake_user32):
+    class BrokenElement(FakeElement):
+        GetCachedChildren = None
+
+        @property
+        def CachedChildren(self):
+            raise RuntimeError("broken walk")
+
+    root = BrokenElement(
+        name="Test Window", control_type=50032, rect=FakeRect(0, 0, 100, 100)
+    )
+    with pytest.raises(RuntimeError, match="broken walk"):
+        read_window(12345, automation=FakeAutomation(root))
+
+
+def test_null_root_pointer_is_window_gone(fake_user32):
+    with pytest.raises(ReaderError, match="window is gone"):
+        read_window(12345, automation=FakeAutomation(None))
+
+
+def test_sessions_keep_only_newest_per_window_handle(fake_user32):
+    root = make_root(
+        [FakeElement(name="Seven", control_type=50000, rect=FakeRect(0, 0, 10, 10))]
+    )
+    first = read_window(12345, automation=FakeAutomation(root))
+    second = read_window(12345, automation=FakeAutomation(root))
+    other = read_window(999, automation=FakeAutomation(root))
+
+    assert session_for(first["snapshot_id"]) is None
+    assert session_for(second["snapshot_id"]) is not None
+    assert session_for(other["snapshot_id"]) is not None
+    assert len(reader._SESSIONS) == 2

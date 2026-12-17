@@ -122,11 +122,27 @@ def test_fallback_screen_splits_large_sections():
     assert result == {"ok": True, "errors": [], "missing": []}
 
 
+def test_screen_with_no_items_is_not_ok():
+    snap = snapshot([control()])
+    result = check_screen(snap, screen([]))
+    assert result["ok"] is False
+    assert "screen has no items" in result["errors"]
+
+    result = check_screen(snap, screen([section([])]))
+    assert result["ok"] is False
+    assert "screen has no items" in result["errors"]
+
+
 def test_needs_confirmation():
     assert needs_confirmation(control(name="Delete row")) is True
     assert needs_confirmation(control(name="Send email")) is True
     assert needs_confirmation(control(name="Pay now")) is True
     assert needs_confirmation(control(name="Close window")) is True
     assert needs_confirmation(control(name="Sign Out")) is True
+    assert needs_confirmation(control(name="Close Calculator")) is True
+    assert needs_confirmation(control(name="Delete")) is True
+    assert needs_confirmation(control(name="Log out")) is True
+    assert needs_confirmation(control(name="Information")) is False
+    assert needs_confirmation(control(name="Display")) is False
     assert needs_confirmation(control(name="Seven")) is False
     assert needs_confirmation(control(name="")) is False
