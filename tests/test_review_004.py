@@ -500,7 +500,7 @@ def test_page_has_004_layout_css_and_plain_confirmation():
     assert "fitGrids" in html
     assert "display-bar" in html
     assert "text-align: right" in html
-    assert "position: sticky" in html
+    assert "position: sticky" not in html
     assert "background: #ffffff" in html
     assert "color: #b3261e" in html
     assert "border-color: #b3261e" in html

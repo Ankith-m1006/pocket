@@ -160,9 +160,6 @@
     word-break: normal;
   }
   .display-bar {
-    position: sticky;
-    top: 0;
-    z-index: 5;
     margin: 0 -12px 8px;
     padding: 10px 14px;
     background: var(--bg);
@@ -172,7 +169,10 @@
     line-height: 1.2;
     text-align: right;
     white-space: nowrap;
-    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     hyphens: manual;
     overflow-wrap: normal;
     word-break: normal;
@@ -284,8 +284,7 @@
     screen: null,
     snapshot: null,
     busy: false,
-    displayId: null,
-    displayRect: null
+    displayId: null
   };
 
   var confirmCallback = null;
@@ -461,7 +460,6 @@
     if (state.busy) return;
     if (state.handle !== handle) {
       state.displayId = null;
-      state.displayRect = null;
     }
     state.handle = handle;
     clearMessage();
@@ -491,72 +489,25 @@
     }
     state.screen = res.data.screen;
     state.snapshot = res.data.snapshot;
+    state.displayId = res.data.display_control || null;
     renderScreen();
   }
 
-  function rectKey(control) {
-    var rect = control && control.rect;
-    if (!Array.isArray(rect) || rect.length < 4) return "";
-    return rect.slice(0, 4).join(",");
+  function sameTitle(control, title) {
+    if (!control || control.type !== "Text") return false;
+    var name = String(control.name || "").trim().toLowerCase();
+    var wanted = String(title || "").trim().toLowerCase();
+    return Boolean(name) && name === wanted;
   }
 
-  function controlPosition(control) {
-    var rect = control && control.rect;
-    if (Array.isArray(rect) && rect.length >= 2) {
-      return [Number(rect[1]) || 0, Number(rect[0]) || 0];
+  function fitDisplay(node) {
+    if (!node || node.hidden) return;
+    var size = 32;
+    node.style.fontSize = size + "px";
+    while (size > 10 && node.scrollWidth > node.clientWidth + 1) {
+      size -= 1;
+      node.style.fontSize = size + "px";
     }
-    return [1e9, 1e9];
-  }
-
-  function findChangedDisplay(oldSnapshot, newSnapshot) {
-    var oldControls = oldSnapshot && Array.isArray(oldSnapshot.controls)
-      ? oldSnapshot.controls : [];
-    var newControls = newSnapshot && Array.isArray(newSnapshot.controls)
-      ? newSnapshot.controls : [];
-    var oldById = {};
-    var oldByRect = {};
-    for (var i = 0; i < oldControls.length; i += 1) {
-      var oldControl = oldControls[i];
-      oldById[oldControl.id] = oldControl;
-      var oldKey = rectKey(oldControl);
-      if (oldKey && !oldByRect[oldKey]) oldByRect[oldKey] = oldControl;
-    }
-    var changed = [];
-    for (var j = 0; j < newControls.length; j += 1) {
-      var control = newControls[j];
-      if (!control || control.type !== "Text") continue;
-      var previous = oldById[control.id] || oldByRect[rectKey(control)];
-      if (!previous) continue;
-      if (
-        String(previous.name || "") !== String(control.name || "") ||
-        String(previous.value || "") !== String(control.value || "")
-      ) {
-        changed.push(control);
-      }
-    }
-    if (!changed.length) return null;
-    changed.sort(function (a, b) {
-      var pa = controlPosition(a);
-      var pb = controlPosition(b);
-      return pa[0] - pb[0] || pa[1] - pb[1];
-    });
-    return changed[0];
-  }
-
-  function findDisplayControl(controls, snapshotControls) {
-    if (!state.displayId && !state.displayRect) return null;
-    var direct = state.displayId ? controls[state.displayId] : null;
-    if (direct && direct.type === "Text") return direct;
-    if (state.displayRect) {
-      var wanted = state.displayRect.join(",");
-      for (var i = 0; i < snapshotControls.length; i += 1) {
-        var control = snapshotControls[i];
-        if (control && control.type === "Text" && rectKey(control) === wanted) {
-          return control;
-        }
-      }
-    }
-    return null;
   }
 
   function nodeOverflows(node) {
@@ -623,14 +574,17 @@
       controls[snapshotControls[i].id] = snapshotControls[i];
     }
 
-    var displayControl = findDisplayControl(controls, snapshotControls);
+    var displayControl = state.displayId ? controls[state.displayId] : null;
+    if (!displayControl || displayControl.type !== "Text") displayControl = null;
     var displayNode = $("screen-display");
     if (displayControl) {
       displayNode.textContent = displayControl.name || displayControl.value || "";
       displayNode.hidden = false;
+      fitDisplay(displayNode);
     } else {
       displayNode.textContent = "";
       displayNode.hidden = true;
+      displayNode.style.fontSize = "";
     }
 
     var container = $("screen-sections");
@@ -662,6 +616,7 @@
         var control = controls[item.control];
         if (!control) continue;
         if (displayControl && control.id === displayControl.id) continue;
+        if (sameTitle(control, title)) continue;
         wrap.appendChild(renderItem(item, control));
         rendered += 1;
       }
@@ -800,15 +755,9 @@
       triggerButton.disabled = false;
     }
     if (res.ok) {
-      var oldSnapshot = state.snapshot;
       state.screen = res.data.screen;
       state.snapshot = res.data.snapshot;
-      var changedDisplay = findChangedDisplay(oldSnapshot, state.snapshot);
-      if (changedDisplay) {
-        state.displayId = changedDisplay.id;
-        state.displayRect = Array.isArray(changedDisplay.rect)
-          ? changedDisplay.rect.slice(0, 4) : null;
-      }
+      state.displayId = res.data.display_control || null;
       renderScreen();
       return;
     }
@@ -888,11 +837,17 @@
     }
   });
   window.addEventListener("resize", function () {
-    if (state.screen) fitGrids();
+    if (state.screen) {
+      fitGrids();
+      fitDisplay($("screen-display"));
+    }
   });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () {
-      if (state.screen) fitGrids();
+      if (state.screen) {
+        fitGrids();
+        fitDisplay($("screen-display"));
+      }
     });
   }
 

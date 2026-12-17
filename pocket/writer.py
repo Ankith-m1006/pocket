@@ -30,6 +30,7 @@ DEFAULT_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
 TIMEOUT_S = 6.0
 MAX_CACHED_LAYOUTS = 50
 MAX_REASON_CHARS = 300
+LONG_NAME_CHARS = 30
 
 # Oldest layouts are evicted first. A layout is keyed by the window process
 # and the controls' identities, not by snapshot or control ids.
@@ -51,6 +52,8 @@ SYSTEM_PROMPT = (
     "items in a section; include at least one item. Text controls are for "
     "reading, not pressing, so keep them as plain text, and copy each Text "
     "control's current name exactly as its label; never reword or shorten it. "
+    "Keep long control names full too, for example a tab named "
+    '"There\'s no history yet. History" stays that whole name. '
     "Put window caption buttons (Minimize, Maximize, Restore, Close on the "
     'top row of the window) in a last section with heading "Window". Use '
     "emphasis danger for controls that delete, send, pay or close."
@@ -76,6 +79,8 @@ def _enforce_screen(snapshot, screen):
                 item["label"] = _label(control)
             elif item.get("control") in signs:
                 item["label"] = signs[item.get("control")]
+            elif len(str(control.get("name") or "")) > LONG_NAME_CHARS:
+                item["label"] = _label(control)
             elif not item.get("label"):
                 item["label"] = _label(control)
         return item

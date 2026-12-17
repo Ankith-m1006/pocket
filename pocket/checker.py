@@ -1,6 +1,7 @@
 """Plain-code checks on screens written by the model, plus a built-in fallback."""
 
 import re
+import statistics
 
 from .labels import normalize_name, short_labels
 
@@ -9,6 +10,8 @@ EMPHASIS = {"normal", "primary", "danger"}
 MAX_COLUMNS = 5
 MAX_LABEL = 40
 MAX_ITEMS = 60
+HUGE_CONTROL_FACTOR = 2.5
+ROW_CENTER_FRACTION = 0.5
 
 CONFIRM_WORDS = (
     "delete",
@@ -138,16 +141,25 @@ def _rect_values(control):
     return (x, y, width, height)
 
 
+def _center_y(rect):
+    return rect[1] + rect[3] / 2.0
+
+
 def _same_row(first, second):
-    """True when two rects overlap vertically by more than half a row."""
-    first_top, first_bottom = first[1], first[1] + first[3]
-    second_top, second_bottom = second[1], second[1] + second[3]
-    overlap = min(first_bottom, second_bottom) - max(first_top, second_top)
-    return overlap > 0.5 * min(first[3], second[3])
+    """Two controls share a row only when their vertical centres are close.
+
+    The limit is half the height of the smaller control.
+    """
+    smaller = min(first[3], second[3])
+    return abs(_center_y(first) - _center_y(second)) <= ROW_CENTER_FRACTION * smaller
 
 
-def _rows(controls):
-    """Group controls into visual rows by their rects, top to bottom."""
+def _regions(controls):
+    """Split controls into side-by-side regions at empty vertical lines.
+
+    A vertical line is empty when no control straddles it and there are
+    controls on both sides. The biggest region comes first; side panels follow.
+    """
     positioned = []
     unpositioned = []
     for index, control in enumerate(controls):
@@ -158,13 +170,72 @@ def _rows(controls):
             unpositioned.append(control)
         else:
             positioned.append((index, control, rect))
-    positioned.sort(key=lambda entry: (entry[2][1], entry[2][0], entry[0]))
+    if not positioned:
+        return [unpositioned] if unpositioned else []
+
+    def split(entries):
+        xs = sorted(
+            {entry[2][0] for entry in entries}
+            | {entry[2][0] + entry[2][2] for entry in entries}
+        )
+        for x in xs:
+            left = [entry for entry in entries if entry[2][0] + entry[2][2] <= x]
+            right = [entry for entry in entries if entry[2][0] >= x]
+            if left and right and len(left) + len(right) == len(entries):
+                return split(left) + split(right)
+        return [entries]
+
+    groups = split(positioned)
+
+    def region_key(group):
+        left = min(entry[2][0] for entry in group)
+        right = max(entry[2][0] + entry[2][2] for entry in group)
+        top = min(entry[2][1] for entry in group)
+        bottom = max(entry[2][1] + entry[2][3] for entry in group)
+        area = (right - left) * (bottom - top)
+        return (-area, -len(group), left, top)
+
+    groups.sort(key=region_key)
+    result = [[entry[1] for entry in group] for group in groups]
+    if unpositioned:
+        result[0].extend(unpositioned)
+    return result
+
+
+def _rows(controls):
+    """Group controls into visual rows by their rects, top to bottom.
+
+    Returns (rows, loose). A row is a list of (control, rect). Controls more
+    than 2.5 times as tall as the median control are not in any row: they come
+    back in loose with their rect, as do controls without a usable rect.
+    """
+    positioned = []
+    unpositioned = []
+    for index, control in enumerate(controls):
+        if not isinstance(control, dict):
+            continue
+        rect = _rect_values(control)
+        if rect is None:
+            unpositioned.append((control, None))
+        else:
+            positioned.append((index, control, rect))
+
+    heights = [entry[2][3] for entry in positioned]
+    median_height = statistics.median(heights) if heights else 0.0
+    normal = []
+    tall = []
+    for entry in positioned:
+        if median_height > 0 and entry[2][3] > HUGE_CONTROL_FACTOR * median_height:
+            tall.append(entry)
+        else:
+            normal.append(entry)
+    normal.sort(key=lambda entry: (entry[2][1], entry[2][0], entry[0]))
 
     rows = []
-    for index, control, rect in positioned:
+    for index, control, rect in normal:
         matched = None
         for row in reversed(rows):
-            if _same_row(rect, row[0][2]):
+            if all(_same_row(rect, member[2]) for member in row):
                 matched = row
                 break
         if matched is None:
@@ -182,7 +253,14 @@ def _rows(controls):
             min(rect[0] for _, rect in row),
         )
     )
-    return result, unpositioned
+    loose = [(entry[1], entry[2]) for entry in tall] + unpositioned
+    loose.sort(
+        key=lambda pair: (
+            pair[1][1] if pair[1] is not None else float("inf"),
+            pair[1][0] if pair[1] is not None else float("inf"),
+        )
+    )
+    return result, loose
 
 
 def _row_width(row):
@@ -198,6 +276,19 @@ def _similar_width(first, second):
     return abs(first - second) <= 0.25 * wider
 
 
+def _is_caption_name(name):
+    """True for Minimize, Maximize, Restore or Close, with or without a title.
+
+    Real UIA names include the window title: "Minimize Calculator",
+    "Restore Calculator", "Close Calculator". Exact-name matching missed them.
+    """
+    normalized = normalize_name(name)
+    if normalized in CAPTION_NAMES:
+        return True
+    first = normalized.split(" ", 1)[0]
+    return first in CAPTION_NAMES
+
+
 def caption_controls(controls):
     """Caption buttons on the window's top row, left to right."""
     rows, _ = _rows(controls)
@@ -206,7 +297,7 @@ def caption_controls(controls):
     return [
         control
         for control, _ in rows[0]
-        if normalize_name(control.get("name")) in CAPTION_NAMES
+        if _is_caption_name(control.get("name"))
     ]
 
 
@@ -238,6 +329,78 @@ def _append_sections(sections, heading, layout, columns, items):
             )
 
 
+def _region_blocks(rows, loose):
+    """Rows and loose controls as one top-to-bottom list."""
+    blocks = []
+    for row in rows:
+        top = min(rect[1] for _, rect in row)
+        left = min(rect[0] for _, rect in row)
+        blocks.append((top, left, 0, "row", row))
+    for control, rect in loose:
+        if rect is None:
+            blocks.append((float("inf"), float("inf"), 1, "single", (control, None)))
+        else:
+            blocks.append((rect[1], rect[0], 1, "single", (control, rect)))
+    blocks.sort(key=lambda block: (block[0], block[1], block[2]))
+    return [(block[3], block[4]) for block in blocks]
+
+
+def _region_sections(region_controls, make_item, caption_ids):
+    controls = [
+        control
+        for control in region_controls
+        if control.get("id") not in caption_ids
+    ]
+    rows, loose = _rows(controls)
+    # Enabled controls may come before disabled ones inside their own section.
+    rows = [
+        sorted(
+            row,
+            key=lambda pair: 0 if pair[0].get("enabled", True) else 1,
+        )
+        for row in rows
+    ]
+    blocks = _region_blocks(rows, loose)
+    sections = []
+    index = 0
+    while index < len(blocks):
+        kind, payload = blocks[index]
+        if kind == "row":
+            row = payload
+            count = len(row)
+            if 2 <= count <= MAX_COLUMNS:
+                width = _row_width(row)
+                run = [row]
+                next_index = index + 1
+                while next_index < len(blocks):
+                    next_kind, candidate = blocks[next_index]
+                    if next_kind != "row":
+                        break
+                    if len(candidate) != count:
+                        break
+                    if not _similar_width(width, _row_width(candidate)):
+                        break
+                    run.append(candidate)
+                    next_index += 1
+                items = [
+                    make_item(control)
+                    for run_row in run
+                    for control, _ in run_row
+                ]
+                _append_sections(sections, "", "grid", count, items)
+                index = next_index
+            else:
+                items = [make_item(control) for control, _ in row]
+                _append_sections(sections, "", "list", 1, items)
+                index += 1
+        else:
+            control, _ = payload
+            items = [make_item(control)]
+            _append_sections(sections, "", "list", 1, items)
+            index += 1
+    return sections
+
+
 def fallback_screen(snapshot):
     """A valid plain screen built from the controls' real positions."""
     controls = [
@@ -254,48 +417,12 @@ def fallback_screen(snapshot):
             "emphasis": "danger" if needs_confirmation(control) else "normal",
         }
 
-    rows, unpositioned = _rows(controls)
     caption = caption_controls(controls)
     caption_ids = {control.get("id") for control in caption}
-    if caption_ids:
-        rows = [
-            [(control, rect) for control, rect in row if control.get("id") not in caption_ids]
-            for row in rows
-        ]
-        rows = [row for row in rows if row]
 
     sections = []
-    index = 0
-    while index < len(rows):
-        row = rows[index]
-        count = len(row)
-        if 2 <= count <= MAX_COLUMNS:
-            width = _row_width(row)
-            run = [row]
-            next_index = index + 1
-            while next_index < len(rows):
-                candidate = rows[next_index]
-                if len(candidate) != count:
-                    break
-                if not _similar_width(width, _row_width(candidate)):
-                    break
-                run.append(candidate)
-                next_index += 1
-            items = [
-                make_item(control)
-                for run_row in run
-                for control, _ in run_row
-            ]
-            _append_sections(sections, "", "grid", count, items)
-            index = next_index
-        else:
-            items = [make_item(control) for control, _ in row]
-            _append_sections(sections, "", "list", 1, items)
-            index += 1
-
-    if unpositioned:
-        items = [make_item(control) for control in unpositioned]
-        _append_sections(sections, "", "list", 1, items)
+    for region in _regions(controls):
+        sections.extend(_region_sections(region, make_item, caption_ids))
 
     if caption:
         items = [make_item(control) for control in caption]

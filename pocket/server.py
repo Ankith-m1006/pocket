@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import reader as reader_module
 from .checker import needs_confirmation
+from .display import match_text_controls, pin_display
 from .reader import ReaderError
 from .writer import write_screen
 
@@ -125,6 +126,7 @@ class PocketApp:
         self._locked = False
         self._snapshots = {}
         self._current_snapshot = {}
+        self._pinned_displays = {}
 
     # Pairing -------------------------------------------------------------
 
@@ -205,7 +207,24 @@ class PocketApp:
     def _screen_for_handle(self, handle):
         snapshot = self.backend.read_window(handle)
         self._store_snapshot(handle, snapshot)
-        return {"screen": write_screen(snapshot), "snapshot": snapshot}
+        pinned = self._pinned_display_for(handle, snapshot)
+        return {
+            "screen": write_screen(snapshot),
+            "snapshot": snapshot,
+            "display_control": pinned.get("id") if pinned is not None else None,
+        }
+
+    def _pinned_display_for(self, handle, snapshot):
+        """Follow an existing pinned display to its new control by position."""
+        pinned = self._pinned_displays.get(handle)
+        if not isinstance(pinned, dict):
+            return None
+        pairs = match_text_controls([pinned], snapshot.get("controls") or [])
+        if not pairs:
+            return None
+        control = pairs[0][1]
+        self._pinned_displays[handle] = dict(control)
+        return control
 
     def screen(self, handle):
         return self.worker.call(self._screen_for_handle, handle)
@@ -246,9 +265,21 @@ class PocketApp:
             }
         session.act(snapshot_id, control_id, action, value)
         handle = session.handle
+        old_snapshot = snapshot
         snapshot = self.backend.read_window(handle)
         self._store_snapshot(handle, snapshot)
-        return 200, {"screen": write_screen(snapshot), "snapshot": snapshot}
+        display = pin_display(
+            old_snapshot, snapshot, self._pinned_displays.get(handle)
+        )
+        if display is not None:
+            self._pinned_displays[handle] = dict(display)
+        else:
+            self._pinned_displays.pop(handle, None)
+        return 200, {
+            "screen": write_screen(snapshot),
+            "snapshot": snapshot,
+            "display_control": display.get("id") if display is not None else None,
+        }
 
     def act(self, snapshot_id, control_id, action, value=None, confirmed=False):
         return self.worker.call(
