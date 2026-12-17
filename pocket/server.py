@@ -532,6 +532,13 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
                 return
             self._handle_pair()
             return
+        if path == "/api/status":
+            if method != "GET":
+                self._send_json(405, {"error": "method not allowed"})
+                return
+            paired = bool(self.app.check_token(self._token_from_cookie()))
+            self._send_json(200, {"paired": paired})
+            return
         if path.startswith("/api/"):
             if not self.app.check_token(self._token_from_cookie()):
                 self._send_json(

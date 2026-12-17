@@ -191,6 +191,38 @@ def test_pair_gives_httponly_strict_cookie_and_code_works_once(env):
     assert "set-cookie" not in headers
 
 
+def test_status_is_public_and_only_reports_paired(env):
+    _, _, port = env
+    status, headers, payload = request(port, "GET", "/api/status")
+    assert status == 200
+    assert payload == {"paired": False}
+    assert "set-cookie" not in headers
+    assert "access-control-allow-origin" not in headers
+
+    status, headers, payload = request(
+        port, "GET", "/api/status", cookie="pocket_token=wrong"
+    )
+    assert status == 200
+    assert payload == {"paired": False}
+
+    status, headers, payload, cookie = pair(port)
+    assert status == 200
+
+    status, headers, payload = request(
+        port, "GET", "/api/status", cookie=cookie
+    )
+    assert status == 200
+    assert payload == {"paired": True}
+    assert "set-cookie" not in headers
+
+    status, headers, payload = request(port, "GET", "/api/status")
+    assert status == 200
+    assert payload == {"paired": False}
+
+    status, headers, payload = request(port, "POST", "/api/status", {})
+    assert status == 405
+
+
 def test_pairing_locks_after_five_wrong_tries(env):
     _, _, port = env
     for _ in range(4):

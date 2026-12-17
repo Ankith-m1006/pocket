@@ -15,7 +15,15 @@ import urllib.error
 import urllib.request
 from collections import OrderedDict
 
-from .checker import MAX_ITEMS, _label, check_screen, fallback_screen, needs_confirmation
+from .checker import (
+    MAX_ITEMS,
+    _label,
+    caption_control_ids,
+    check_screen,
+    fallback_screen,
+    needs_confirmation,
+)
+from .labels import normalize_name, short_labels
 
 API_URL = "https://api.fireworks.ai/inference/v1/chat/completions"
 DEFAULT_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
@@ -41,9 +49,114 @@ SYSTEM_PROMPT = (
     "Rules: use only control ids from the input; never invent an id; use each "
     "id at most once; keep labels at 40 characters or fewer; put at most 60 "
     "items in a section; include at least one item. Text controls are for "
-    "reading, not pressing, so keep them as plain text. Use emphasis danger "
-    "for controls that delete, send, pay or close."
+    "reading, not pressing, so keep them as plain text, and copy each Text "
+    "control's current name exactly as its label; never reword or shorten it. "
+    "Put window caption buttons (Minimize, Maximize, Restore, Close on the "
+    'top row of the window) in a last section with heading "Window". Use '
+    "emphasis danger for controls that delete, send, pay or close."
 )
+
+
+def _enforce_screen(snapshot, screen):
+    """Apply the rules the model may not break: text truth, signs, Window."""
+    controls = [
+        control
+        for control in (snapshot.get("controls") or [])
+        if isinstance(control, dict)
+    ]
+    by_id = {control.get("id"): control for control in controls}
+    signs = short_labels(controls)
+    caption_ids = caption_control_ids(snapshot)
+
+    def fix_item(item):
+        item = dict(item)
+        control = by_id.get(item.get("control"))
+        if control is not None:
+            if str(control.get("type") or "") == "Text":
+                item["label"] = _label(control)
+            elif item.get("control") in signs:
+                item["label"] = signs[item.get("control")]
+            elif not item.get("label"):
+                item["label"] = _label(control)
+        return item
+
+    result = dict(screen)
+    if not caption_ids:
+        sections = []
+        for section in screen.get("sections") or []:
+            if not isinstance(section, dict):
+                continue
+            new_section = dict(section)
+            new_section["items"] = [
+                fix_item(item)
+                for item in section.get("items") or []
+                if isinstance(item, dict)
+            ]
+            sections.append(new_section)
+        result["sections"] = sections
+        return result
+
+    sections = []
+    caption_items = []
+    window_items = []
+    window_template = None
+    for section in screen.get("sections") or []:
+        if not isinstance(section, dict):
+            continue
+        heading = normalize_name(section.get("heading"))
+        new_items = []
+        for item in section.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            fixed = fix_item(item)
+            if fixed.get("control") in caption_ids:
+                caption_items.append(fixed)
+            elif heading == "window":
+                window_items.append(fixed)
+            else:
+                new_items.append(fixed)
+        if heading == "window":
+            if window_template is None:
+                window_template = dict(section)
+            continue
+        if new_items:
+            new_section = dict(section)
+            new_section["items"] = new_items
+            sections.append(new_section)
+
+    if caption_items or window_items:
+        def caption_position(item):
+            control = by_id.get(item.get("control")) or {}
+            rect = control.get("rect")
+            if isinstance(rect, (list, tuple)) and len(rect) >= 2:
+                try:
+                    return (float(rect[1]), float(rect[0]))
+                except (TypeError, ValueError):
+                    pass
+            return (float("inf"), float("inf"))
+
+        caption_items.sort(key=caption_position)
+        items = window_items + caption_items
+        columns = min(5, max(1, len(items)))
+        if window_template is not None:
+            layout = window_template.get("layout") or "row"
+            if layout not in ("grid", "list", "row"):
+                layout = "row"
+            columns = window_template.get("columns") or columns
+            if not isinstance(columns, int) or isinstance(columns, bool) or not 1 <= columns <= 5:
+                columns = min(5, max(1, len(items)))
+        else:
+            layout = "row"
+        sections.append(
+            {
+                "heading": "Window",
+                "layout": layout,
+                "columns": columns,
+                "items": items,
+            }
+        )
+    result["sections"] = sections
+    return result
 
 
 def write_screen(snapshot):
@@ -57,19 +170,20 @@ def write_screen(snapshot):
                 screen = dict(result)
                 if checked["missing"]:
                     screen = _add_missing(snapshot, screen, checked["missing"])
+                screen = _enforce_screen(snapshot, screen)
                 screen.setdefault("write_ms", _elapsed_ms(started))
                 screen.setdefault("prompt_tokens", 0)
                 screen.setdefault("completion_tokens", 0)
                 screen.setdefault("total_tokens", 0)
                 return screen
             return _built_in_screen(snapshot, "screen failed checks", started)
-        return result
+        return _enforce_screen(snapshot, result)
     # Also support a plain screen dict from a replaced ai_screen hook.
     if isinstance(result, dict):
         checked = _check_candidate(snapshot, result)
         if checked["ok"]:
             screen = _add_missing(snapshot, result, checked["missing"])
-            screen = dict(screen)
+            screen = _enforce_screen(snapshot, dict(screen))
             screen["source"] = "ai"
             screen["write_ms"] = _elapsed_ms(started)
             screen["prompt_tokens"] = 0
@@ -94,6 +208,7 @@ def ai_screen(snapshot):
             checked = _check_candidate(snapshot, reused)
             if checked["ok"]:
                 screen = _add_missing(snapshot, reused, checked["missing"])
+                screen = _enforce_screen(snapshot, screen)
                 screen["source"] = "ai"
                 screen["write_ms"] = _elapsed_ms(started)
                 screen["prompt_tokens"] = 0
@@ -143,6 +258,7 @@ def ai_screen(snapshot):
             checked = _check_candidate(snapshot, candidate)
             if checked["ok"]:
                 screen = _add_missing(snapshot, candidate, checked["missing"])
+                screen = _enforce_screen(snapshot, screen)
                 final_check = _check_candidate(snapshot, screen)
                 if final_check["ok"]:
                     screen["source"] = "ai"
@@ -545,13 +661,7 @@ def _reuse_cached(snapshot, entry):
             new_item["control"] = new_id
             new_control = new_by_id.get(new_id) or {}
             if str(new_control.get("type") or "") == "Text":
-                old_control = old_by_id.get(old_id) or {}
-                old_text = str(old_control.get("name") or "")
-                if (
-                    item.get("label") == _label(old_control)
-                    or item.get("label") == old_text
-                ):
-                    new_item["label"] = _label(new_control)
+                new_item["label"] = _label(new_control)
             new_items.append(new_item)
         if new_items:
             new_section = dict(section)

@@ -28,10 +28,10 @@
       --line: #3c3c3c;
       --button: #242424;
       --button-fg: #f2f2f2;
-      --primary: #8ab4f8;
-      --primary-fg: #0a1a33;
-      --danger: #ff8a80;
-      --danger-fg: #2a0503;
+      --primary: #0b57d0;
+      --primary-fg: #ffffff;
+      --danger: #b3261e;
+      --danger-fg: #ffffff;
       --field: #1c1c1c;
     }
   }
@@ -74,7 +74,9 @@
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
-    overflow-wrap: anywhere;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   button:disabled { opacity: 0.5; cursor: default; }
   button.primary {
@@ -83,9 +85,9 @@
     border-color: var(--primary);
   }
   button.danger {
-    background: var(--danger);
-    color: var(--danger-fg);
-    border-color: var(--danger);
+    background: #ffffff;
+    color: #b3261e;
+    border-color: #b3261e;
   }
   input {
     min-height: 48px;
@@ -106,20 +108,26 @@
     padding: 10px 12px;
     margin: 0 0 12px;
     background: var(--bg);
-    overflow-wrap: anywhere;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .message.info { border-left-color: var(--primary); }
   .notice {
     color: var(--muted);
     font-size: 0.92rem;
     margin: 4px 0 10px;
-    overflow-wrap: anywhere;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .small-note {
     color: var(--muted);
     font-size: 0.78rem;
     margin: 2px 0 6px;
-    overflow-wrap: anywhere;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .list { display: flex; flex-direction: column; gap: 8px; }
   .window-button {
@@ -130,18 +138,44 @@
     gap: 2px;
     text-align: left;
   }
-  .window-title { font-weight: 600; overflow-wrap: anywhere; }
+  .window-title {
+    font-weight: 600;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
   .window-process { color: var(--muted); font-size: 0.88rem; }
-  .grid { display: grid; gap: 8px; }
+  .grid { display: grid; gap: 8px; align-items: stretch; }
+  .grid > * { min-width: 0; height: 100%; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row > * { flex: 1 1 120px; min-width: 0; }
+  .row > * { flex: 1 1 120px; min-width: 0; height: auto; }
   .list-layout { display: flex; flex-direction: column; gap: 8px; }
   .item-actions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .item-actions button { width: 100%; }
+  .item-actions button { width: 100%; flex: 1 1 auto; }
   .text-control {
     padding: 8px 2px;
     font-size: 1.05rem;
-    overflow-wrap: anywhere;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .display-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -12px 8px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .edit-row {
     display: flex;
@@ -170,13 +204,25 @@
     background: var(--bg);
     color: var(--fg);
   }
-  .dialog p { overflow-wrap: anywhere; }
+  .dialog p {
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
   .dialog-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     margin-top: 16px;
+  }
+  .layout-details { margin: 4px 0 12px; color: var(--muted); font-size: 0.85rem; }
+  .layout-details summary { cursor: pointer; }
+  .layout-details p {
+    margin: 6px 0 0;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 </style>
 </head>
@@ -204,7 +250,9 @@
 
   <section id="screen-view" hidden>
     <div id="screen-meta"></div>
+    <div id="screen-display" class="display-bar" hidden></div>
     <div id="screen-sections"></div>
+    <div id="screen-footer"></div>
   </section>
 </main>
 
@@ -214,7 +262,7 @@
     <p id="confirm-text"></p>
     <div class="dialog-actions">
       <button id="confirm-cancel" type="button">Cancel</button>
-      <button id="confirm-ok" type="button" class="danger">Confirm</button>
+      <button id="confirm-ok" type="button" class="danger">Press it</button>
     </div>
   </div>
 </div>
@@ -235,7 +283,9 @@
     handle: null,
     screen: null,
     snapshot: null,
-    busy: false
+    busy: false,
+    displayId: null,
+    displayRect: null
   };
 
   var confirmCallback = null;
@@ -409,6 +459,10 @@
 
   async function loadScreen(handle) {
     if (state.busy) return;
+    if (state.handle !== handle) {
+      state.displayId = null;
+      state.displayRect = null;
+    }
     state.handle = handle;
     clearMessage();
     state.busy = true;
@@ -440,6 +494,106 @@
     renderScreen();
   }
 
+  function rectKey(control) {
+    var rect = control && control.rect;
+    if (!Array.isArray(rect) || rect.length < 4) return "";
+    return rect.slice(0, 4).join(",");
+  }
+
+  function controlPosition(control) {
+    var rect = control && control.rect;
+    if (Array.isArray(rect) && rect.length >= 2) {
+      return [Number(rect[1]) || 0, Number(rect[0]) || 0];
+    }
+    return [1e9, 1e9];
+  }
+
+  function findChangedDisplay(oldSnapshot, newSnapshot) {
+    var oldControls = oldSnapshot && Array.isArray(oldSnapshot.controls)
+      ? oldSnapshot.controls : [];
+    var newControls = newSnapshot && Array.isArray(newSnapshot.controls)
+      ? newSnapshot.controls : [];
+    var oldById = {};
+    var oldByRect = {};
+    for (var i = 0; i < oldControls.length; i += 1) {
+      var oldControl = oldControls[i];
+      oldById[oldControl.id] = oldControl;
+      var oldKey = rectKey(oldControl);
+      if (oldKey && !oldByRect[oldKey]) oldByRect[oldKey] = oldControl;
+    }
+    var changed = [];
+    for (var j = 0; j < newControls.length; j += 1) {
+      var control = newControls[j];
+      if (!control || control.type !== "Text") continue;
+      var previous = oldById[control.id] || oldByRect[rectKey(control)];
+      if (!previous) continue;
+      if (
+        String(previous.name || "") !== String(control.name || "") ||
+        String(previous.value || "") !== String(control.value || "")
+      ) {
+        changed.push(control);
+      }
+    }
+    if (!changed.length) return null;
+    changed.sort(function (a, b) {
+      var pa = controlPosition(a);
+      var pb = controlPosition(b);
+      return pa[0] - pb[0] || pa[1] - pb[1];
+    });
+    return changed[0];
+  }
+
+  function findDisplayControl(controls, snapshotControls) {
+    if (!state.displayId && !state.displayRect) return null;
+    var direct = state.displayId ? controls[state.displayId] : null;
+    if (direct && direct.type === "Text") return direct;
+    if (state.displayRect) {
+      var wanted = state.displayRect.join(",");
+      for (var i = 0; i < snapshotControls.length; i += 1) {
+        var control = snapshotControls[i];
+        if (control && control.type === "Text" && rectKey(control) === wanted) {
+          return control;
+        }
+      }
+    }
+    return null;
+  }
+
+  function nodeOverflows(node) {
+    if (!node) return false;
+    if (node.scrollWidth > node.clientWidth + 1) return true;
+    if (!node.querySelectorAll) return false;
+    var inner = node.querySelectorAll("button, input, label, .text-control, .edit-row");
+    for (var i = 0; i < inner.length; i += 1) {
+      if (inner[i].scrollWidth > inner[i].clientWidth + 1) return true;
+    }
+    return false;
+  }
+
+  function gridFits(wrap) {
+    var children = wrap.children;
+    for (var i = 0; i < children.length; i += 1) {
+      if (nodeOverflows(children[i])) return false;
+    }
+    return true;
+  }
+
+  function fitGrid(wrap) {
+    var max = Number(wrap.getAttribute("data-columns"));
+    if (!Number.isFinite(max) || max < 1) max = 1;
+    var columns = Math.max(1, Math.min(5, Math.floor(max)));
+    wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+    while (columns > 1 && !gridFits(wrap)) {
+      columns -= 1;
+      wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+    }
+  }
+
+  function fitGrids() {
+    var grids = document.querySelectorAll("#screen-sections .grid");
+    for (var i = 0; i < grids.length; i += 1) fitGrid(grids[i]);
+  }
+
   function renderScreen() {
     var screen = state.screen || {};
     var snapshot = state.snapshot || {};
@@ -456,16 +610,6 @@
 
     var meta = $("screen-meta");
     meta.replaceChildren(el("h2", "", title));
-    var sourceText = screen.source === "ai" ? "AI layout"
-      : (screen.source === "built-in" ? "Built-in layout" : "Layout");
-    var writeMs = Number(screen.write_ms);
-    if (Number.isFinite(writeMs) && writeMs >= 0) {
-      sourceText += " - " + Math.round(writeMs) + " ms";
-    }
-    meta.appendChild(el("p", "small-note", sourceText));
-    if (screen.source === "built-in" && screen.reason) {
-      meta.appendChild(el("p", "small-note", screen.reason));
-    }
     if (snapshot.truncated) {
       meta.appendChild(el("p", "notice", "Only the first controls are shown."));
     }
@@ -479,6 +623,16 @@
       controls[snapshotControls[i].id] = snapshotControls[i];
     }
 
+    var displayControl = findDisplayControl(controls, snapshotControls);
+    var displayNode = $("screen-display");
+    if (displayControl) {
+      displayNode.textContent = displayControl.name || displayControl.value || "";
+      displayNode.hidden = false;
+    } else {
+      displayNode.textContent = "";
+      displayNode.hidden = true;
+    }
+
     var container = $("screen-sections");
     container.replaceChildren();
     var sections = Array.isArray(screen.sections) ? screen.sections : [];
@@ -488,7 +642,9 @@
     for (var s = 0; s < sections.length; s += 1) {
       var section = sections[s];
       var sectionNode = el("section", "section");
-      sectionNode.appendChild(el("h3", "", section.heading || ""));
+      if (section.heading) {
+        sectionNode.appendChild(el("h3", "", section.heading));
+      }
       var layout = section.layout === "grid" ? "grid"
         : (section.layout === "row" ? "row" : "list-layout");
       var wrap = el("div", layout);
@@ -496,27 +652,58 @@
         var columns = Number(section.columns);
         if (!Number.isFinite(columns)) columns = 1;
         columns = Math.max(1, Math.min(5, Math.floor(columns)));
+        wrap.setAttribute("data-columns", String(columns));
         wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
       }
       var items = Array.isArray(section.items) ? section.items : [];
+      var rendered = 0;
       for (var j = 0; j < items.length; j += 1) {
         var item = items[j];
         var control = controls[item.control];
         if (!control) continue;
+        if (displayControl && control.id === displayControl.id) continue;
         wrap.appendChild(renderItem(item, control));
+        rendered += 1;
       }
-      sectionNode.appendChild(wrap);
-      container.appendChild(sectionNode);
+      if (rendered > 0) {
+        sectionNode.appendChild(wrap);
+        container.appendChild(sectionNode);
+      }
+    }
+
+    fitGrids();
+
+    var footer = $("screen-footer");
+    footer.replaceChildren();
+    var technicalLine;
+    if (screen.source === "ai") {
+      var writeMs = Number(screen.write_ms);
+      if (Number.isFinite(writeMs) && writeMs >= 0) {
+        technicalLine = "Arranged by AI in " + Math.round(writeMs) + " ms";
+      } else {
+        technicalLine = "Arranged by AI";
+      }
+    } else {
+      technicalLine = "Standard layout";
+    }
+    footer.appendChild(el("p", "small-note", technicalLine));
+    if (screen.reason) {
+      var details = el("details", "layout-details");
+      details.appendChild(el("summary", "", "Why this layout?"));
+      details.appendChild(el("p", "", screen.reason));
+      footer.appendChild(details);
     }
   }
 
   function renderItem(item, control) {
-    var label = item.label || control.name || control.type || "Control";
     var actions = Array.isArray(control.actions) ? control.actions : [];
     var type = control.type || "";
+    var realName = control.name || "";
+    var label = item.label || realName || type || "Control";
     var emphasis = item.emphasis || "normal";
 
     if (type === "Text" || !actions.length || control.sensitive) {
+      if (type === "Text" && realName) label = realName;
       return el("div", "text-control", label);
     }
 
@@ -534,6 +721,7 @@
       if (!control.enabled) input.disabled = true;
       var setButton = el("button", "primary", "Set");
       setButton.type = "button";
+      setButton.setAttribute("aria-label", realName ? "Set " + realName : "Set");
       if (!control.enabled) setButton.disabled = true;
       setButton.addEventListener("click", function () {
         sendAct(control.id, "set_value", input.value, false, setButton);
@@ -552,6 +740,10 @@
         (function (action) {
           var extra = el("button", "", label + " - " + actionName(action));
           extra.type = "button";
+          extra.setAttribute(
+            "aria-label",
+            realName ? realName + " - " + actionName(action) : label + " - " + actionName(action)
+          );
           if (!control.enabled) extra.disabled = true;
           extra.addEventListener("click", function () {
             sendAct(control.id, action, null, false, extra);
@@ -572,6 +764,12 @@
           : (emphasis === "primary" ? "primary" : "");
         var button = el("button", className, text);
         button.type = "button";
+        button.setAttribute(
+          "aria-label",
+          actions.length === 1
+            ? (realName || label)
+            : (realName ? realName + " - " + actionName(action) : text)
+        );
         if (!control.enabled) button.disabled = true;
         button.addEventListener("click", function () {
           sendAct(control.id, action, null, false, button);
@@ -602,8 +800,15 @@
       triggerButton.disabled = false;
     }
     if (res.ok) {
+      var oldSnapshot = state.snapshot;
       state.screen = res.data.screen;
       state.snapshot = res.data.snapshot;
+      var changedDisplay = findChangedDisplay(oldSnapshot, state.snapshot);
+      if (changedDisplay) {
+        state.displayId = changedDisplay.id;
+        state.displayRect = Array.isArray(changedDisplay.rect)
+          ? changedDisplay.rect.slice(0, 4) : null;
+      }
       renderScreen();
       return;
     }
@@ -613,8 +818,13 @@
     }
     if (res.status === 409 && res.data && res.data.error === "confirm") {
       var name = res.data.name || controlId;
+      var question = action === "press"
+        ? "Press " + name + "?"
+        : actionName(action) + " " + name + "?";
+      var okText = action === "press" ? "Press it" : actionName(action) + " it";
       openConfirm(
-        "Run \"" + actionName(action) + "\" on \"" + name + "\"?",
+        question,
+        okText,
         function () {
           sendAct(controlId, action, value, true, null);
         }
@@ -639,9 +849,10 @@
     );
   }
 
-  function openConfirm(text, onConfirm) {
+  function openConfirm(text, okText, onConfirm) {
     confirmCallback = onConfirm;
     $("confirm-text").textContent = text;
+    $("confirm-ok").textContent = okText || "Press it";
     $("confirm-overlay").hidden = false;
     $("confirm-cancel").focus();
   }
@@ -676,21 +887,26 @@
       pair();
     }
   });
+  window.addEventListener("resize", function () {
+    if (state.screen) fitGrids();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      if (state.screen) fitGrids();
+    });
+  }
 
   async function start() {
-    var res = await api("/api/windows");
-    if (res.status === 401) {
-      showPair();
-      return;
-    }
+    var res = await api("/api/status");
     if (!res.ok) {
       showPair((res.data && res.data.message) || "Could not reach Pocket.");
       return;
     }
-    clearMessage();
-    showView("windows-view");
-    setTopActions([{ label: "Refresh", onClick: function () { loadWindows(); } }]);
-    renderWindows(Array.isArray(res.data.windows) ? res.data.windows : []);
+    if (!res.data || res.data.paired !== true) {
+      showPair();
+      return;
+    }
+    await loadWindows();
   }
 
   start();

@@ -2,6 +2,8 @@
 
 import re
 
+from .labels import normalize_name, short_labels
+
 LAYOUTS = {"grid", "list", "row"}
 EMPHASIS = {"normal", "primary", "danger"}
 MAX_COLUMNS = 5
@@ -38,6 +40,8 @@ CONFIRM_WORDS = (
 )
 
 GRID_TYPES = {"Button", "CheckBox", "RadioButton"}
+
+CAPTION_NAMES = {"minimize", "maximize", "restore", "close"}
 
 # Calculator's "Clear" and "Clear entry" are ordinary edits, not destructive.
 SAFE_NAMES = {"clear", "clear entry"}
@@ -121,41 +125,183 @@ def _label(control):
     return text
 
 
-def _order(control):
+def _rect_values(control):
     rect = control.get("rect")
-    if not rect or len(rect) < 2:
-        return (float("inf"), float("inf"))
-    return (rect[1], rect[0])
+    if not isinstance(rect, (list, tuple)) or len(rect) < 4:
+        return None
+    try:
+        x, y, width, height = (float(rect[index]) for index in range(4))
+    except (TypeError, ValueError):
+        return None
+    if width <= 0 or height <= 0:
+        return None
+    return (x, y, width, height)
+
+
+def _same_row(first, second):
+    """True when two rects overlap vertically by more than half a row."""
+    first_top, first_bottom = first[1], first[1] + first[3]
+    second_top, second_bottom = second[1], second[1] + second[3]
+    overlap = min(first_bottom, second_bottom) - max(first_top, second_top)
+    return overlap > 0.5 * min(first[3], second[3])
+
+
+def _rows(controls):
+    """Group controls into visual rows by their rects, top to bottom."""
+    positioned = []
+    unpositioned = []
+    for index, control in enumerate(controls):
+        if not isinstance(control, dict):
+            continue
+        rect = _rect_values(control)
+        if rect is None:
+            unpositioned.append(control)
+        else:
+            positioned.append((index, control, rect))
+    positioned.sort(key=lambda entry: (entry[2][1], entry[2][0], entry[0]))
+
+    rows = []
+    for index, control, rect in positioned:
+        matched = None
+        for row in reversed(rows):
+            if _same_row(rect, row[0][2]):
+                matched = row
+                break
+        if matched is None:
+            rows.append([(index, control, rect)])
+        else:
+            matched.append((index, control, rect))
+
+    result = []
+    for row in rows:
+        row.sort(key=lambda entry: (entry[2][0], entry[2][1], entry[0]))
+        result.append([(entry[1], entry[2]) for entry in row])
+    result.sort(
+        key=lambda row: (
+            min(rect[1] for _, rect in row),
+            min(rect[0] for _, rect in row),
+        )
+    )
+    return result, unpositioned
+
+
+def _row_width(row):
+    left = min(rect[0] for _, rect in row)
+    right = max(rect[0] + rect[2] for _, rect in row)
+    return right - left
+
+
+def _similar_width(first, second):
+    wider = max(first, second)
+    if wider <= 0:
+        return True
+    return abs(first - second) <= 0.25 * wider
+
+
+def caption_controls(controls):
+    """Caption buttons on the window's top row, left to right."""
+    rows, _ = _rows(controls)
+    if not rows:
+        return []
+    return [
+        control
+        for control, _ in rows[0]
+        if normalize_name(control.get("name")) in CAPTION_NAMES
+    ]
+
+
+def caption_control_ids(snapshot):
+    """Ids of the window caption buttons in this snapshot."""
+    controls = [
+        control
+        for control in (snapshot.get("controls") or [])
+        if isinstance(control, dict)
+    ]
+    return {
+        control.get("id")
+        for control in caption_controls(controls)
+        if control.get("id") is not None
+    }
+
+
+def _append_sections(sections, heading, layout, columns, items):
+    for start in range(0, len(items), MAX_ITEMS):
+        chunk = items[start : start + MAX_ITEMS]
+        if chunk:
+            sections.append(
+                {
+                    "heading": heading,
+                    "layout": layout,
+                    "columns": columns,
+                    "items": chunk,
+                }
+            )
 
 
 def fallback_screen(snapshot):
-    """A valid plain screen built with no AI, grouped by control type."""
-    groups = {}
-    for control in snapshot.get("controls", []):
-        groups.setdefault(control.get("type") or "Control", []).append(control)
+    """A valid plain screen built from the controls' real positions."""
+    controls = [
+        control
+        for control in (snapshot.get("controls") or [])
+        if isinstance(control, dict)
+    ]
+    signs = short_labels(controls)
+
+    def make_item(control):
+        return {
+            "control": control["id"],
+            "label": signs.get(control["id"]) or _label(control),
+            "emphasis": "danger" if needs_confirmation(control) else "normal",
+        }
+
+    rows, unpositioned = _rows(controls)
+    caption = caption_controls(controls)
+    caption_ids = {control.get("id") for control in caption}
+    if caption_ids:
+        rows = [
+            [(control, rect) for control, rect in row if control.get("id") not in caption_ids]
+            for row in rows
+        ]
+        rows = [row for row in rows if row]
 
     sections = []
-    for control_type, items in groups.items():
-        items = sorted(items, key=_order)
-        layout = "grid" if control_type in GRID_TYPES else "list"
-        columns = 4 if layout == "grid" else 1
-        for start in range(0, len(items), MAX_ITEMS):
-            chunk = items[start : start + MAX_ITEMS]
-            sections.append(
-                {
-                    "heading": control_type,
-                    "layout": layout,
-                    "columns": columns,
-                    "items": [
-                        {
-                            "control": c["id"],
-                            "label": _label(c),
-                            "emphasis": "danger" if needs_confirmation(c) else "normal",
-                        }
-                        for c in chunk
-                    ],
-                }
-            )
+    index = 0
+    while index < len(rows):
+        row = rows[index]
+        count = len(row)
+        if 2 <= count <= MAX_COLUMNS:
+            width = _row_width(row)
+            run = [row]
+            next_index = index + 1
+            while next_index < len(rows):
+                candidate = rows[next_index]
+                if len(candidate) != count:
+                    break
+                if not _similar_width(width, _row_width(candidate)):
+                    break
+                run.append(candidate)
+                next_index += 1
+            items = [
+                make_item(control)
+                for run_row in run
+                for control, _ in run_row
+            ]
+            _append_sections(sections, "", "grid", count, items)
+            index = next_index
+        else:
+            items = [make_item(control) for control, _ in row]
+            _append_sections(sections, "", "list", 1, items)
+            index += 1
+
+    if unpositioned:
+        items = [make_item(control) for control in unpositioned]
+        _append_sections(sections, "", "list", 1, items)
+
+    if caption:
+        items = [make_item(control) for control in caption]
+        columns = min(MAX_COLUMNS, max(1, len(items)))
+        _append_sections(sections, "Window", "row", columns, items)
+
     return {
         "snapshot_id": snapshot.get("snapshot_id"),
         "title": (snapshot.get("window") or {}).get("title") or "",

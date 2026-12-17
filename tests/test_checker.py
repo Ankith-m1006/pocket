@@ -107,13 +107,13 @@ def test_fallback_screen_always_passes():
     assert checked == {"ok": True, "errors": [], "missing": []}
 
     headings = [s["heading"] for s in result["sections"]]
-    assert headings == ["Button", "Edit", "Text"]
-    button_items = result["sections"][0]["items"]
-    assert [i["control"] for i in button_items] == ["c2", "c1"]  # top to bottom
-    assert button_items[1]["emphasis"] == "danger"
-    assert len(button_items[0]["label"]) == 40
-    password_item = result["sections"][1]["items"][1]
-    assert password_item["label"] == "Password"
+    assert all(heading == "" for heading in headings)
+    items = [item for section in result["sections"] for item in section["items"]]
+    assert [item["control"] for item in items] == ["c3", "c2", "c1", "c4", "c5"]
+    by_id = {item["control"]: item for item in items}
+    assert by_id["c1"]["emphasis"] == "danger"
+    assert len(by_id["c2"]["label"]) == 40
+    assert by_id["c4"]["label"] == "Password"
 
 
 def test_fallback_screen_splits_large_sections():
