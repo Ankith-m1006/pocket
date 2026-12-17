@@ -448,6 +448,82 @@ def test_act_on_old_snapshot_is_rejected(env):
     assert payload["snapshot"]["snapshot_id"] != new_id
 
 
+def test_confirmed_must_be_exactly_true(env):
+    _, _, port = env
+    _, _, _, cookie = pair(port)
+    status, headers, payload = request(
+        port, "GET", "/api/screen?handle=101", cookie=cookie
+    )
+    assert status == 200
+    snapshot_id = payload["snapshot"]["snapshot_id"]
+
+    for value in ("true", 1, "yes", [True], {"ok": True}, None):
+        status, headers, payload = request(
+            port,
+            "POST",
+            "/api/act",
+            {
+                "snapshot_id": snapshot_id,
+                "control": "c2",
+                "action": "press",
+                "confirmed": value,
+            },
+            cookie=cookie,
+        )
+        assert status == 409
+        assert payload["error"] == "confirm"
+
+    status, headers, payload = request(
+        port,
+        "POST",
+        "/api/act",
+        {
+            "snapshot_id": snapshot_id,
+            "control": "c2",
+            "action": "press",
+            "confirmed": True,
+        },
+        cookie=cookie,
+    )
+    assert status == 200
+
+
+def test_fifty_rejected_posts_with_a_body_always_get_an_answer(env):
+    _, _, port = env
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        for index in range(50):
+            body = json.dumps(
+                {
+                    "snapshot_id": "s1",
+                    "control": "c1",
+                    "action": "press",
+                    "value": "x" * 200,
+                    "index": index,
+                }
+            ).encode("utf-8")
+            headers = {
+                "Host": f"127.0.0.1:{port}",
+                "Content-Type": "application/json",
+                "Content-Length": str(len(body)),
+            }
+            if index % 2 == 0:
+                # Rejected because there is no pairing cookie (401).
+                headers["Origin"] = f"http://127.0.0.1:{port}"
+                expected_error = "not paired"
+            else:
+                # Rejected because the Origin header is not allowed (403).
+                headers["Origin"] = "http://evil.example"
+                expected_error = "bad origin"
+            conn.request("POST", "/api/act", body=body, headers=headers)
+            response = conn.getresponse()
+            raw = response.read()
+            assert response.status in (401, 403)
+            assert json.loads(raw.decode("utf-8"))["error"] == expected_error
+    finally:
+        conn.close()
+
+
 def test_window_gone_has_a_clear_message(env):
     backend, _, port = env
     _, _, _, cookie = pair(port)
@@ -502,3 +578,13 @@ def test_page_is_one_file_with_no_external_requests_or_unsafe_html():
     assert "<link" not in html.lower()
     assert not re.search(r"<script[^>]+src=", html, re.I)
     assert not re.search(r"https?://", html)
+
+
+def test_page_shows_text_controls_as_text_even_when_they_have_actions():
+    path = Path(__file__).resolve().parent.parent / "pocket" / "static" / "index.html"
+    html = path.read_text(encoding="utf-8")
+    render_start = html.index("function renderItem")
+    text_branch = html.index('type === "Text"', render_start)
+    button_branch = html.index('el("button"', render_start)
+    assert text_branch < button_branch
+    assert "text-control" in html[render_start:text_branch + 200]

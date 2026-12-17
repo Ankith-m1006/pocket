@@ -211,6 +211,7 @@ class PocketApp:
         return self.worker.call(self._screen_for_handle, handle)
 
     def _act(self, snapshot_id, control_id, action, value, confirmed):
+        confirmed = confirmed is True
         snapshot = self._snapshots.get(snapshot_id)
         session = self.backend.session_for(snapshot_id)
         if snapshot is None or session is None:
@@ -251,7 +252,7 @@ class PocketApp:
 
     def act(self, snapshot_id, control_id, action, value=None, confirmed=False):
         return self.worker.call(
-            self._act, snapshot_id, control_id, action, value, confirmed
+            self._act, snapshot_id, control_id, action, value, confirmed is True
         )
 
     def close(self):
@@ -343,6 +344,8 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
         return
 
     _body_consumed = True
+    _raw_body = None
+    _body_error = None
 
     # Checks --------------------------------------------------------------
 
@@ -437,21 +440,60 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _read_json(self):
+        if self._body_error:
+            return None, self._body_error
+        if self._raw_body is None:
+            return None, "missing Content-Length"
+        try:
+            return json.loads(self._raw_body.decode("utf-8")), None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return None, "bad JSON"
+
+    def _read_body(self):
+        """Read the POST body once (up to MAX_BODY_BYTES) before answering.
+
+        Reading the body before sending any response, including rejections,
+        keeps the client from getting a connection reset while it is still
+        writing the body.
+        """
+        self._raw_body = None
+        self._body_error = None
+        self._body_consumed = False
+        if self.command != "POST":
+            self._body_consumed = True
+            return
+        if self.headers.get("Transfer-Encoding"):
+            self._body_error = "unsupported Transfer-Encoding"
+            return
         length = self.headers.get("Content-Length")
         if length is None:
-            return None, "missing Content-Length"
+            self._body_consumed = True
+            return
         try:
             size = int(length)
         except ValueError:
-            return None, "bad Content-Length"
-        if size < 0 or size > MAX_BODY_BYTES:
-            return None, "body too large"
-        raw = self.rfile.read(size)
-        self._body_consumed = True
+            self._body_error = "bad Content-Length"
+            return
+        if size < 0:
+            self._body_error = "bad Content-Length"
+            return
+        if size > MAX_BODY_BYTES:
+            try:
+                self.rfile.read(MAX_BODY_BYTES)
+            except OSError:
+                pass
+            self._body_error = "body too large"
+            return
         try:
-            return json.loads(raw.decode("utf-8")), None
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            return None, "bad JSON"
+            raw = self.rfile.read(size)
+        except OSError:
+            self._body_error = "could not read body"
+            return
+        if len(raw) < size:
+            self._body_error = "incomplete body"
+            return
+        self._raw_body = raw
+        self._body_consumed = True
 
     # Routing -------------------------------------------------------------
 
@@ -462,7 +504,7 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
         self._dispatch("POST")
 
     def _dispatch(self, method):
-        self._body_consumed = False
+        self._read_body()
         parsed_url = urlsplit(self.path)
         path = parsed_url.path
         host_header = self._check_host()
@@ -582,7 +624,7 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
         control = data.get("control")
         action = data.get("action")
         value = data.get("value")
-        confirmed = data.get("confirmed", False)
+        confirmed = data.get("confirmed") is True
         if not (
             isinstance(snapshot_id, str)
             and isinstance(control, str)
@@ -599,8 +641,6 @@ class PocketRequestHandler(BaseHTTPRequestHandler):
         if value is not None and not isinstance(value, (str, int, float)):
             self._send_json(400, {"error": "bad value"})
             return
-        if not isinstance(confirmed, bool):
-            confirmed = bool(confirmed)
         try:
             status, payload = self.app.act(
                 snapshot_id, control, action, value, confirmed

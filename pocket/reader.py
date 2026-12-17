@@ -74,10 +74,6 @@ WINDOW_GONE_MSG = "window is gone"
 EMPTY_WAIT_S = 2.0
 EMPTY_RETRY_S = 0.2
 
-# comtypes returns a VARIANT with VT_ERROR for properties UIA does not support.
-_VT_ERROR = 10
-_VT_BYREF = 0x4000
-
 _SESSIONS = {}
 
 
@@ -178,7 +174,7 @@ def list_windows():
 
 
 def _rect(value):
-    if value is None:
+    if _is_not_supported(value):
         return None
     if hasattr(value, "left") and hasattr(value, "top"):
         left, top = value.left, value.top
@@ -199,27 +195,70 @@ def _rect(value):
     return [int(left), int(top), width, height]
 
 
-def _is_not_supported(value):
-    """True for UIA's "not supported" marker: a VT_ERROR VARIANT object.
+def _is_com_pointer(value):
+    """True for a COM pointer object, such as comtypes' POINTER(IUnknown).
 
-    comtypes returns the VARIANT itself for VT_ERROR values. Such an object is
-    truthy in Python, so it must never be used as a bool or a string.
+    UIA returns IUIAutomation.ReservedNotSupportedValue (a COM pointer, not a
+    VARIANT) from GetCachedPropertyValueEx when a property is not supported.
+    A non-null pointer is truthy in Python, so property values must never be
+    used as a bool or a string until this check has rejected them.
     """
-    vt = getattr(value, "vt", None)
-    if vt is None:
+    if value is None:
         return False
-    try:
-        vt = int(vt)
-    except (TypeError, ValueError):
+    if isinstance(value, ctypes.c_void_p):
+        return True
+    if hasattr(value, "__com_interface__"):
+        return True
+    for cls in type(value).__mro__:
+        if cls.__name__ == "_compointer_base":
+            return True
+    return (
+        hasattr(value, "QueryInterface")
+        and hasattr(value, "AddRef")
+        and hasattr(value, "Release")
+    )
+
+
+def _is_not_supported(value):
+    """True when a cached property value means "not supported"."""
+    if value is None or _is_com_pointer(value):
+        return True
+    if isinstance(
+        value,
+        (bool, int, float, str, bytes, bytearray, list, tuple, dict, set, frozenset),
+    ):
         return False
-    return (vt & ~_VT_BYREF) == _VT_ERROR
+    if hasattr(value, "left") and hasattr(value, "top"):
+        return False  # RECT-like structure
+    if hasattr(value, "width") and hasattr(value, "height"):
+        return False
+    # Any other object (for example a COM wrapper) is not a plain property value.
+    return True
 
 
 def _cached(element, prop):
     value = element.GetCachedPropertyValueEx(prop, True)
-    if value is None or _is_not_supported(value):
+    if _is_not_supported(value):
         return None
     return value
+
+
+def _cached_bool(element, prop):
+    """Read a boolean property with the plain cached read (default values).
+
+    GetCachedPropertyValue returns the property's default (False for booleans)
+    when UIA does not support it, instead of the truthy COM pointer that
+    GetCachedPropertyValueEx returns for unsupported properties.
+    """
+    getter = getattr(element, "GetCachedPropertyValue", None)
+    if callable(getter):
+        value = getter(prop)
+    else:
+        # Fall back to Ex with ignoreDefault=False, which also returns defaults.
+        value = element.GetCachedPropertyValueEx(prop, False)
+    if _is_not_supported(value):
+        return False
+    return bool(value)
 
 
 def _cached_children(element):
@@ -239,35 +278,35 @@ def _make_control(element, control_id, parent_id):
         control_type = CONTROL_TYPES.get(_cached(element, P_CONTROL_TYPE))
         if control_type is None:
             return None
-        if bool(_cached(element, P_IS_OFFSCREEN)):
+        if _cached_bool(element, P_IS_OFFSCREEN):
             return None
         rect = _rect(_cached(element, P_BOUNDING_RECT))
         if rect is None:
             return None
         name = str(_cached(element, P_NAME) or "")
-        sensitive = bool(_cached(element, P_IS_PASSWORD))
+        sensitive = _cached_bool(element, P_IS_PASSWORD)
         value = None if sensitive else _cached(element, P_VALUE)
         value = None if value is None else str(value)
         if not name and not value and not sensitive:
             return None
         actions = []
-        if bool(_cached(element, P_HAS_INVOKE)):
+        if _cached_bool(element, P_HAS_INVOKE):
             actions.append("press")
-        if bool(_cached(element, P_HAS_TOGGLE)):
+        if _cached_bool(element, P_HAS_TOGGLE):
             actions.append("toggle")
-        if bool(_cached(element, P_HAS_SELECTION_ITEM)):
+        if _cached_bool(element, P_HAS_SELECTION_ITEM):
             actions.append("select")
-        if bool(_cached(element, P_HAS_EXPAND_COLLAPSE)):
+        if _cached_bool(element, P_HAS_EXPAND_COLLAPSE):
             actions.append("expand")
-        if bool(_cached(element, P_HAS_VALUE)) and not bool(
-            _cached(element, P_VALUE_IS_READ_ONLY)
+        if _cached_bool(element, P_HAS_VALUE) and not _cached_bool(
+            element, P_VALUE_IS_READ_ONLY
         ):
             actions.append("set_value")
         return {
             "id": control_id,
             "type": control_type,
             "name": name,
-            "enabled": bool(_cached(element, P_IS_ENABLED)),
+            "enabled": _cached_bool(element, P_IS_ENABLED),
             "rect": rect,
             "actions": actions,
             "value": value,

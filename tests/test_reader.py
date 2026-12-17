@@ -1,3 +1,5 @@
+import ctypes
+
 import pytest
 
 from pocket import reader
@@ -43,12 +45,20 @@ class FakeNullPointer:
 
 
 class FakeNotSupported:
-    """Like comtypes' VARIANT for an unsupported property: vt=VT_ERROR, truthy."""
+    """Like comtypes' POINTER(IUnknown) for an unsupported property.
 
-    vt = 10  # VT_ERROR
+    Measured on real Windows UIA: GetCachedPropertyValueEx(prop, True) returns
+    IUIAutomation.ReservedNotSupportedValue, a truthy COM pointer object (not a
+    VT_ERROR VARIANT).
+    """
 
-    def __str__(self):
-        return "<not supported>"
+    __com_interface__ = object
+
+    def __bool__(self):
+        return True
+
+    def __repr__(self):
+        return "<POINTER(IUnknown)>"
 
 
 class FakeElementArray:
@@ -76,6 +86,18 @@ class FakeRect:
 
 
 class FakeElement:
+    BOOLEAN_PROPS = {
+        reader.P_IS_ENABLED,
+        reader.P_IS_OFFSCREEN,
+        reader.P_IS_PASSWORD,
+        reader.P_HAS_INVOKE,
+        reader.P_HAS_TOGGLE,
+        reader.P_HAS_SELECTION_ITEM,
+        reader.P_HAS_EXPAND_COLLAPSE,
+        reader.P_HAS_VALUE,
+        reader.P_VALUE_IS_READ_ONLY,
+    }
+
     def __init__(self, name="", control_type=None, rect=None, children=None, props=None):
         not_supported = FakeNotSupported
         self.props = {
@@ -106,6 +128,12 @@ class FakeElement:
 
     def GetCachedPropertyValueEx(self, prop, ignore_default):
         return self.props.get(prop)
+
+    def GetCachedPropertyValue(self, prop):
+        value = self.props.get(prop)
+        if isinstance(value, FakeNotSupported):
+            return False if prop in self.BOOLEAN_PROPS else None
+        return value
 
     def BuildUpdatedCache(self, request):
         self.cache_request = request
@@ -546,22 +574,36 @@ def test_not_supported_value_does_not_become_a_string(fake_user32):
     assert snapshot["controls"][0]["actions"] == ["set_value"]
 
 
-def test_not_supported_byref_error_variant_is_ignored(fake_user32):
-    class FakeNotSupportedByRef(FakeNotSupported):
-        vt = 10 | 0x4000  # VT_ERROR | VT_BYREF
+def test_fakes_return_truthy_com_pointer_from_ex_and_plain_default_from_cached_read():
+    element = FakeElement(
+        name="Seven", control_type=50000, rect=FakeRect(0, 0, 40, 40)
+    )
+    ex_value = element.GetCachedPropertyValueEx(reader.P_HAS_INVOKE, True)
+    assert isinstance(ex_value, FakeNotSupported)
+    assert bool(ex_value) is True
+    assert element.GetCachedPropertyValue(reader.P_HAS_INVOKE) is False
 
+
+def test_any_com_pointer_property_value_is_not_supported(fake_user32):
+    pointer = ctypes.c_void_p(1)  # truthy, like comtypes' POINTER(IUnknown)
+    assert bool(pointer) is True
     button = FakeElement(
         name="Seven",
         control_type=50000,
         rect=FakeRect(0, 0, 40, 40),
         props={
-            reader.P_IS_OFFSCREEN: FakeNotSupportedByRef(),
+            reader.P_IS_OFFSCREEN: pointer,
             reader.P_HAS_INVOKE: True,
-            reader.P_HAS_TOGGLE: FakeNotSupportedByRef(),
+            reader.P_HAS_TOGGLE: pointer,
+            reader.P_IS_PASSWORD: pointer,
+            reader.P_VALUE: pointer,
         },
     )
     snapshot = read_window(12345, automation=FakeAutomation(make_root([button])))
-    assert snapshot["controls"][0]["actions"] == ["press"]
+    control = snapshot["controls"][0]
+    assert control["actions"] == ["press"]
+    assert control["sensitive"] is False
+    assert control["value"] is None
 
 
 def test_read_only_value_does_not_offer_set_value(fake_user32):
