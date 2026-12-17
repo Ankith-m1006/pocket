@@ -142,6 +142,12 @@ def test_needs_confirmation():
     assert needs_confirmation(control(name="Close Calculator")) is True
     assert needs_confirmation(control(name="Delete")) is True
     assert needs_confirmation(control(name="Log out")) is True
+    assert needs_confirmation(control(name="Clear history")) is True
+    assert needs_confirmation(control(name="Clear all")) is True
+    assert needs_confirmation(control(name="Clear all history")) is True
+    assert needs_confirmation(control(name="Clear")) is False
+    assert needs_confirmation(control(name="Clear entry")) is False
+    assert needs_confirmation(control(name="clear entry")) is False
     assert needs_confirmation(control(name="Information")) is False
     assert needs_confirmation(control(name="Display")) is False
     assert needs_confirmation(control(name="Seven")) is False

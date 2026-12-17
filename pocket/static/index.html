@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pocket</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #555555;
+    --line: #cfcfcf;
+    --button: #f4f4f4;
+    --button-fg: #111111;
+    --primary: #0b57d0;
+    --primary-fg: #ffffff;
+    --danger: #b3261e;
+    --danger-fg: #ffffff;
+    --field: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --fg: #f2f2f2;
+      --muted: #b8b8b8;
+      --line: #3c3c3c;
+      --button: #242424;
+      --button-fg: #f2f2f2;
+      --primary: #8ab4f8;
+      --primary-fg: #0a1a33;
+      --danger: #ff8a80;
+      --danger-fg: #2a0503;
+      --field: #1c1c1c;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  main {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1.15rem; margin: 14px 0 8px; }
+  h3 { font-size: 1rem; margin: 14px 0 8px; color: var(--muted); }
+  p { margin: 0 0 10px; }
+  button {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--button);
+    color: var(--button-fg);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    overflow-wrap: anywhere;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: var(--primary);
+  }
+  button.danger {
+    background: var(--danger);
+    color: var(--danger-fg);
+    border-color: var(--danger);
+  }
+  input {
+    min-height: 48px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--fg);
+    font: inherit;
+  }
+  label { display: block; margin-bottom: 6px; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .message {
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--danger);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 0 0 12px;
+    background: var(--bg);
+    overflow-wrap: anywhere;
+  }
+  .message.info { border-left-color: var(--primary); }
+  .notice {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 4px 0 10px;
+    overflow-wrap: anywhere;
+  }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .window-button {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+  }
+  .window-title { font-weight: 600; overflow-wrap: anywhere; }
+  .window-process { color: var(--muted); font-size: 0.88rem; }
+  .grid { display: grid; gap: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row > * { flex: 1 1 120px; min-width: 0; }
+  .list-layout { display: flex; flex-direction: column; gap: 8px; }
+  .item-actions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .item-actions button { width: 100%; }
+  .text-control {
+    padding: 8px 2px;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+  .edit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .edit-row button { width: 100%; }
+  .section { margin-bottom: 8px; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .dialog {
+    width: 100%;
+    max-width: 420px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .dialog p { overflow-wrap: anywhere; }
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1>Pocket</h1>
+    <div id="top-actions" class="top-actions"></div>
+  </header>
+  <div id="message" class="message" role="status" hidden></div>
+
+  <section id="pair-view" hidden>
+    <h2>Pair your phone</h2>
+    <p>Type the 6-digit code shown in the Pocket window on your computer.</p>
+    <label for="pair-code">Pairing code</label>
+    <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+    <div style="height: 10px"></div>
+    <button id="pair-button" class="primary" type="button">Pair</button>
+  </section>
+
+  <section id="windows-view" hidden>
+    <h2>Choose a window</h2>
+    <div id="windows-list" class="list"></div>
+  </section>
+
+  <section id="screen-view" hidden>
+    <div id="screen-meta"></div>
+    <div id="screen-sections"></div>
+  </section>
+</main>
+
+<div id="confirm-overlay" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title">Confirm</h2>
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button id="confirm-cancel" type="button">Cancel</button>
+      <button id="confirm-ok" type="button" class="danger">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ACTION_NAMES = {
+    press: "Press",
+    toggle: "Toggle",
+    select: "Select",
+    expand: "Expand",
+    set_value: "Set value"
+  };
+
+  var state = {
+    handle: null,
+    screen: null,
+    snapshot: null,
+    busy: false
+  };
+
+  var confirmCallback = null;
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function actionName(action) {
+    return ACTION_NAMES[action] || action;
+  }
+
+  function showMessage(text, kind) {
+    var box = $("message");
+    box.textContent = text;
+    box.className = kind === "info" ? "message info" : "message";
+    box.hidden = false;
+  }
+
+  function clearMessage() {
+    var box = $("message");
+    box.textContent = "";
+    box.hidden = true;
+  }
+
+  function setTopActions(actions) {
+    var box = $("top-actions");
+    box.replaceChildren();
+    for (var i = 0; i < actions.length; i += 1) {
+      (function (item) {
+        var button = el("button", "", item.label);
+        button.type = "button";
+        button.addEventListener("click", item.onClick);
+        box.appendChild(button);
+      })(actions[i]);
+    }
+  }
+
+  function showView(id) {
+    var views = document.querySelectorAll("main > section");
+    for (var i = 0; i < views.length; i += 1) {
+      views[i].hidden = views[i].id !== id;
+    }
+  }
+
+  async function api(path, options) {
+    var opts = options || {};
+    var fetchOptions = {
+      method: opts.method || "GET",
+      credentials: "same-origin",
+      headers: {}
+    };
+    if (opts.body !== undefined) {
+      fetchOptions.headers["Content-Type"] = "application/json";
+      fetchOptions.body = JSON.stringify(opts.body);
+    }
+    var response;
+    try {
+      response = await fetch(path, fetchOptions);
+    } catch (err) {
+      return {
+        ok: false,
+        status: 0,
+        data: { error: "network", message: "Cannot reach Pocket on the computer." }
+      };
+    }
+    var data = {};
+    try {
+      data = await response.json();
+    } catch (err) {
+      data = {};
+    }
+    return { ok: response.ok, status: response.status, data: data || {} };
+  }
+
+  // Pairing ---------------------------------------------------------------
+
+  function showPair(message) {
+    state.handle = null;
+    state.screen = null;
+    state.snapshot = null;
+    showView("pair-view");
+    setTopActions([]);
+    if (message) showMessage(message, "info");
+    else clearMessage();
+    $("pair-code").focus();
+  }
+
+  async function pair() {
+    if (state.busy) return;
+    var input = $("pair-code");
+    var code = input.value.replace(/\D/g, "").slice(0, 6);
+    input.value = code;
+    if (code.length !== 6) {
+      showMessage("Enter the 6-digit code shown in the Pocket window.", "info");
+      return;
+    }
+    clearMessage();
+    state.busy = true;
+    var button = $("pair-button");
+    button.disabled = true;
+    var res = await api("/api/pair", { method: "POST", body: { code: code } });
+    state.busy = false;
+    button.disabled = false;
+    if (!res.ok) {
+      showMessage(
+        (res.data && res.data.message) || "Could not pair. Check the code and try again.",
+        "info"
+      );
+      return;
+    }
+    input.value = "";
+    await loadWindows();
+  }
+
+  // Window list -----------------------------------------------------------
+
+  function renderWindows(windows) {
+    var list = $("windows-list");
+    list.replaceChildren();
+    if (!windows.length) {
+      list.appendChild(el("p", "notice", "No open windows with titles were found."));
+      return;
+    }
+    for (var i = 0; i < windows.length; i += 1) {
+      (function (win) {
+        var button = el("button", "window-button");
+        button.type = "button";
+        button.appendChild(el("span", "window-title", win.title || "(no title)"));
+        if (win.process) {
+          button.appendChild(el("span", "window-process", win.process));
+        }
+        button.addEventListener("click", function () {
+          loadScreen(win.handle);
+        });
+        list.appendChild(button);
+      })(windows[i]);
+    }
+  }
+
+  async function loadWindows(message) {
+    state.handle = null;
+    showView("windows-view");
+    setTopActions([{ label: "Refresh", onClick: function () { loadWindows(); } }]);
+    if (message) showMessage(message, "info");
+    else clearMessage();
+    var list = $("windows-list");
+    list.replaceChildren(el("p", "notice", "Loading windows..."));
+    var res = await api("/api/windows");
+    if (res.status === 401) {
+      showPair("Pair with the code shown in the Pocket window on your computer.");
+      return;
+    }
+    if (!res.ok) {
+      list.replaceChildren(
+        el("p", "notice", (res.data && res.data.message) || "Could not list windows.")
+      );
+      return;
+    }
+    renderWindows(Array.isArray(res.data.windows) ? res.data.windows : []);
+  }
+
+  // Screen ----------------------------------------------------------------
+
+  async function loadScreen(handle) {
+    if (state.busy) return;
+    state.handle = handle;
+    clearMessage();
+    state.busy = true;
+    var res = await api("/api/screen?handle=" + encodeURIComponent(String(handle)));
+    state.busy = false;
+    if (res.status === 401) {
+      showPair("Pair with the code shown in the Pocket window on your computer.");
+      return;
+    }
+    if (res.status === 410 && res.data && res.data.error === "window is gone") {
+      await loadWindows("The window is gone. Choose another window.");
+      return;
+    }
+    if (!res.ok) {
+      showView("screen-view");
+      setTopActions([
+        { label: "Windows", onClick: function () { loadWindows(); } },
+        { label: "Try again", onClick: function () { loadScreen(handle); } }
+      ]);
+      $("screen-meta").replaceChildren(
+        el("h2", "", "Could not open this window"),
+        el("p", "notice", (res.data && res.data.message) || "Could not read this window.")
+      );
+      $("screen-sections").replaceChildren();
+      return;
+    }
+    state.screen = res.data.screen;
+    state.snapshot = res.data.snapshot;
+    renderScreen();
+  }
+
+  function renderScreen() {
+    var screen = state.screen || {};
+    var snapshot = state.snapshot || {};
+    var title = screen.title || (snapshot.window && snapshot.window.title) || "Window";
+    document.title = "Pocket - " + title;
+
+    showView("screen-view");
+    setTopActions([
+      { label: "Windows", onClick: function () { loadWindows(); } },
+      { label: "Refresh", onClick: function () {
+        if (state.handle !== null) loadScreen(state.handle);
+      } }
+    ]);
+
+    var meta = $("screen-meta");
+    meta.replaceChildren(el("h2", "", title));
+    if (screen.source === "built-in") {
+      meta.appendChild(el("p", "notice", "Built-in layout"));
+    }
+    if (snapshot.truncated) {
+      meta.appendChild(el("p", "notice", "Only the first controls are shown."));
+    }
+    if (snapshot.empty_reason) {
+      meta.appendChild(el("p", "notice", snapshot.empty_reason));
+    }
+
+    var controls = {};
+    var snapshotControls = Array.isArray(snapshot.controls) ? snapshot.controls : [];
+    for (var i = 0; i < snapshotControls.length; i += 1) {
+      controls[snapshotControls[i].id] = snapshotControls[i];
+    }
+
+    var container = $("screen-sections");
+    container.replaceChildren();
+    var sections = Array.isArray(screen.sections) ? screen.sections : [];
+    if (!sections.length && !snapshot.empty_reason) {
+      container.appendChild(el("p", "notice", "This screen has no controls."));
+    }
+    for (var s = 0; s < sections.length; s += 1) {
+      var section = sections[s];
+      var sectionNode = el("section", "section");
+      sectionNode.appendChild(el("h3", "", section.heading || ""));
+      var layout = section.layout === "grid" ? "grid"
+        : (section.layout === "row" ? "row" : "list-layout");
+      var wrap = el("div", layout);
+      if (layout === "grid") {
+        var columns = Number(section.columns);
+        if (!Number.isFinite(columns)) columns = 1;
+        columns = Math.max(1, Math.min(5, Math.floor(columns)));
+        wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+      }
+      var items = Array.isArray(section.items) ? section.items : [];
+      for (var j = 0; j < items.length; j += 1) {
+        var item = items[j];
+        var control = controls[item.control];
+        if (!control) continue;
+        wrap.appendChild(renderItem(item, control));
+      }
+      sectionNode.appendChild(wrap);
+      container.appendChild(sectionNode);
+    }
+  }
+
+  function renderItem(item, control) {
+    var label = item.label || control.name || control.type || "Control";
+    var actions = Array.isArray(control.actions) ? control.actions : [];
+    var type = control.type || "";
+    var emphasis = item.emphasis || "normal";
+
+    if (type === "Text" || !actions.length || control.sensitive) {
+      return el("div", "text-control", label);
+    }
+
+    if (actions.indexOf("set_value") !== -1 && (type === "Edit" || actions.length === 1)) {
+      var row = el("div", "edit-row");
+      var inputId = "edit-" + control.id;
+      var labelNode = el("label", "", label);
+      labelNode.htmlFor = inputId;
+      var input = el("input", "");
+      input.id = inputId;
+      input.type = "text";
+      input.autocomplete = "off";
+      input.value = control.value === null || control.value === undefined
+        ? "" : String(control.value);
+      if (!control.enabled) input.disabled = true;
+      var setButton = el("button", "primary", "Set");
+      setButton.type = "button";
+      if (!control.enabled) setButton.disabled = true;
+      setButton.addEventListener("click", function () {
+        sendAct(control.id, "set_value", input.value, false, setButton);
+      });
+      input.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          sendAct(control.id, "set_value", input.value, false, setButton);
+        }
+      });
+      row.appendChild(labelNode);
+      row.appendChild(input);
+      row.appendChild(setButton);
+      for (var a = 0; a < actions.length; a += 1) {
+        if (actions[a] === "set_value") continue;
+        (function (action) {
+          var extra = el("button", "", label + " - " + actionName(action));
+          extra.type = "button";
+          if (!control.enabled) extra.disabled = true;
+          extra.addEventListener("click", function () {
+            sendAct(control.id, action, null, false, extra);
+          });
+          row.appendChild(extra);
+        })(actions[a]);
+      }
+      return row;
+    }
+
+    var box = el("div", "item-actions");
+    for (var i = 0; i < actions.length; i += 1) {
+      (function (action) {
+        var text = actions.length === 1
+          ? label
+          : label + " - " + actionName(action);
+        var className = emphasis === "danger" ? "danger"
+          : (emphasis === "primary" ? "primary" : "");
+        var button = el("button", className, text);
+        button.type = "button";
+        if (!control.enabled) button.disabled = true;
+        button.addEventListener("click", function () {
+          sendAct(control.id, action, null, false, button);
+        });
+        box.appendChild(button);
+      })(actions[i]);
+    }
+    return box;
+  }
+
+  // Actions and confirmation ----------------------------------------------
+
+  async function sendAct(controlId, action, value, confirmed, triggerButton) {
+    if (state.busy || !state.snapshot) return;
+    state.busy = true;
+    if (triggerButton) triggerButton.disabled = true;
+    clearMessage();
+    var body = {
+      snapshot_id: state.snapshot.snapshot_id,
+      control: controlId,
+      action: action,
+      value: value,
+      confirmed: !!confirmed
+    };
+    var res = await api("/api/act", { method: "POST", body: body });
+    state.busy = false;
+    if (triggerButton && triggerButton.isConnected) {
+      triggerButton.disabled = false;
+    }
+    if (res.ok) {
+      state.screen = res.data.screen;
+      state.snapshot = res.data.snapshot;
+      renderScreen();
+      return;
+    }
+    if (res.status === 401) {
+      showPair("Pair with the code shown in the Pocket window on your computer.");
+      return;
+    }
+    if (res.status === 409 && res.data && res.data.error === "confirm") {
+      var name = res.data.name || controlId;
+      openConfirm(
+        "Run \"" + actionName(action) + "\" on \"" + name + "\"?",
+        function () {
+          sendAct(controlId, action, value, true, null);
+        }
+      );
+      return;
+    }
+    if (res.status === 410 && res.data && res.data.error === "old snapshot") {
+      showMessage(
+        (res.data && res.data.message) ||
+          "This screen is out of date. Refresh to load the current window.",
+        "info"
+      );
+      return;
+    }
+    if (res.status === 410 && res.data && res.data.error === "window is gone") {
+      await loadWindows("The window is gone. Choose another window.");
+      return;
+    }
+    showMessage(
+      (res.data && res.data.message) || "That action did not work.",
+      "info"
+    );
+  }
+
+  function openConfirm(text, onConfirm) {
+    confirmCallback = onConfirm;
+    $("confirm-text").textContent = text;
+    $("confirm-overlay").hidden = false;
+    $("confirm-cancel").focus();
+  }
+
+  function closeConfirm() {
+    confirmCallback = null;
+    $("confirm-overlay").hidden = true;
+  }
+
+  $("confirm-cancel").addEventListener("click", closeConfirm);
+  $("confirm-ok").addEventListener("click", function () {
+    var callback = confirmCallback;
+    closeConfirm();
+    if (callback) callback();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !$("confirm-overlay").hidden) {
+      closeConfirm();
+    }
+  });
+
+  // Start -----------------------------------------------------------------
+
+  $("pair-button").addEventListener("click", pair);
+  $("pair-code").addEventListener("input", function () {
+    var input = $("pair-code");
+    input.value = input.value.replace(/\D/g, "").slice(0, 6);
+  });
+  $("pair-code").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      pair();
+    }
+  });
+
+  async function start() {
+    var res = await api("/api/windows");
+    if (res.status === 401) {
+      showPair();
+      return;
+    }
+    if (!res.ok) {
+      showPair((res.data && res.data.message) || "Could not reach Pocket.");
+      return;
+    }
+    clearMessage();
+    showView("windows-view");
+    setTopActions([{ label: "Refresh", onClick: function () { loadWindows(); } }]);
+    renderWindows(Array.isArray(res.data.windows) ? res.data.windows : []);
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

@@ -42,6 +42,15 @@ class FakeNullPointer:
         return False
 
 
+class FakeNotSupported:
+    """Like comtypes' VARIANT for an unsupported property: vt=VT_ERROR, truthy."""
+
+    vt = 10  # VT_ERROR
+
+    def __str__(self):
+        return "<not supported>"
+
+
 class FakeElementArray:
     """Like IUIAutomationElementArray: only Length and GetElement(i)."""
 
@@ -68,6 +77,7 @@ class FakeRect:
 
 class FakeElement:
     def __init__(self, name="", control_type=None, rect=None, children=None, props=None):
+        not_supported = FakeNotSupported
         self.props = {
             reader.P_NAME: name,
             reader.P_CONTROL_TYPE: control_type,
@@ -76,12 +86,13 @@ class FakeElement:
             reader.P_IS_OFFSCREEN: False,
             reader.P_IS_PASSWORD: False,
             reader.P_PROCESS_ID: 4242,
-            reader.P_VALUE: None,
-            reader.P_HAS_INVOKE: False,
-            reader.P_HAS_TOGGLE: False,
-            reader.P_HAS_SELECTION_ITEM: False,
-            reader.P_HAS_EXPAND_COLLAPSE: False,
-            reader.P_HAS_VALUE: False,
+            reader.P_VALUE: not_supported(),
+            reader.P_VALUE_IS_READ_ONLY: not_supported(),
+            reader.P_HAS_INVOKE: not_supported(),
+            reader.P_HAS_TOGGLE: not_supported(),
+            reader.P_HAS_SELECTION_ITEM: not_supported(),
+            reader.P_HAS_EXPAND_COLLAPSE: not_supported(),
+            reader.P_HAS_VALUE: not_supported(),
         }
         if props:
             self.props.update(props)
@@ -491,3 +502,124 @@ def test_sessions_keep_only_newest_per_window_handle(fake_user32):
     assert session_for(second["snapshot_id"]) is not None
     assert session_for(other["snapshot_id"]) is not None
     assert len(reader._SESSIONS) == 2
+
+
+def test_not_supported_properties_are_not_treated_as_values(fake_user32):
+    not_supported = FakeNotSupported
+    text = FakeElement(
+        name="Display is 0",
+        control_type=50020,
+        rect=FakeRect(0, 0, 200, 30),
+        props={
+            reader.P_IS_OFFSCREEN: not_supported(),
+            reader.P_IS_PASSWORD: not_supported(),
+            reader.P_VALUE: not_supported(),
+            reader.P_HAS_INVOKE: not_supported(),
+            reader.P_HAS_TOGGLE: not_supported(),
+            reader.P_HAS_SELECTION_ITEM: not_supported(),
+            reader.P_HAS_EXPAND_COLLAPSE: not_supported(),
+            reader.P_HAS_VALUE: not_supported(),
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([text])))
+    assert len(snapshot["controls"]) == 1
+    control = snapshot["controls"][0]
+    assert control["name"] == "Display is 0"
+    assert control["actions"] == []
+    assert control["sensitive"] is False
+    assert control["value"] is None
+    assert control["enabled"] is True
+
+
+def test_not_supported_value_does_not_become_a_string(fake_user32):
+    edit = FakeElement(
+        name="Notes",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={
+            reader.P_HAS_VALUE: True,
+            reader.P_VALUE: FakeNotSupported(),
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([edit])))
+    assert snapshot["controls"][0]["value"] is None
+    assert snapshot["controls"][0]["actions"] == ["set_value"]
+
+
+def test_not_supported_byref_error_variant_is_ignored(fake_user32):
+    class FakeNotSupportedByRef(FakeNotSupported):
+        vt = 10 | 0x4000  # VT_ERROR | VT_BYREF
+
+    button = FakeElement(
+        name="Seven",
+        control_type=50000,
+        rect=FakeRect(0, 0, 40, 40),
+        props={
+            reader.P_IS_OFFSCREEN: FakeNotSupportedByRef(),
+            reader.P_HAS_INVOKE: True,
+            reader.P_HAS_TOGGLE: FakeNotSupportedByRef(),
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([button])))
+    assert snapshot["controls"][0]["actions"] == ["press"]
+
+
+def test_read_only_value_does_not_offer_set_value(fake_user32):
+    edit = FakeElement(
+        name="Result",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={
+            reader.P_HAS_VALUE: True,
+            reader.P_VALUE: "15",
+            reader.P_VALUE_IS_READ_ONLY: True,
+        },
+    )
+    snapshot = read_window(12345, automation=FakeAutomation(make_root([edit])))
+    control = snapshot["controls"][0]
+    assert control["value"] == "15"
+    assert "set_value" not in control["actions"]
+    assert control["actions"] == []
+
+
+class SequenceAutomation(FakeAutomation):
+    def __init__(self, roots):
+        super().__init__(roots[0] if roots else None)
+        self.roots = list(roots)
+        self.calls = 0
+
+    def ElementFromHandle(self, handle):
+        self.calls += 1
+        index = min(self.calls - 1, len(self.roots) - 1)
+        root = self.roots[index]
+        return root if root else FakeNullPointer()
+
+
+def test_read_window_waits_for_content_when_first_read_is_empty(fake_user32):
+    button = FakeElement(
+        name="Seven", control_type=50000, rect=FakeRect(0, 0, 40, 40)
+    )
+    empty = make_root([])
+    ready = make_root([button])
+    automation = SequenceAutomation([empty, empty, ready])
+    snapshot = read_window(
+        12345, automation=automation, wait_s=1.0, interval_s=0.01
+    )
+    assert automation.calls == 3
+    assert [c["name"] for c in snapshot["controls"]] == ["Seven"]
+    assert "empty_reason" not in snapshot
+
+
+def test_read_window_returns_empty_reason_after_waiting(fake_user32):
+    automation = SequenceAutomation([make_root([])])
+    snapshot = read_window(
+        12345, automation=automation, wait_s=0.05, interval_s=0.01
+    )
+    assert automation.calls >= 2
+    assert snapshot["controls"] == []
+    assert snapshot["empty_reason"] == "no controls were found in this window"
+
+
+def test_read_window_default_wait_is_two_seconds_every_200ms():
+    assert reader.EMPTY_WAIT_S == 2.0
+    assert reader.EMPTY_RETRY_S == 0.2

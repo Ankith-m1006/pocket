@@ -1,4 +1,4 @@
-"""Command line: python -m pocket list | read <handle>."""
+"""Command line: python -m pocket list | read <handle> | serve."""
 
 import argparse
 import json
@@ -15,11 +15,19 @@ def main(argv=None):
     read.add_argument("handle", type=lambda text: int(text, 0))
     read.add_argument("--limit", type=int, default=400)
     read.add_argument("--budget", type=float, default=2.0)
+    serve = sub.add_parser("serve")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--lan", action="store_true")
     args = parser.parse_args(argv)
 
     try:
         if args.command == "list":
             result = list_windows()
+        elif args.command == "serve":
+            from .server import serve as serve_pocket
+
+            serve_pocket(port=args.port, lan=args.lan)
+            return 0
         else:
             result = read_window(args.handle, limit=args.limit, budget_s=args.budget)
     except ReaderError as exc:

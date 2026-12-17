@@ -18,6 +18,7 @@ P_IS_OFFSCREEN = 30022
 P_IS_PASSWORD = 30019
 P_PROCESS_ID = 30002
 P_VALUE = 30045
+P_VALUE_IS_READ_ONLY = 30046
 
 # "Is <pattern> available" property ids
 P_HAS_INVOKE = 30031
@@ -42,6 +43,7 @@ CACHE_PROPERTIES = (
     P_IS_PASSWORD,
     P_PROCESS_ID,
     P_VALUE,
+    P_VALUE_IS_READ_ONLY,
     P_HAS_INVOKE,
     P_HAS_TOGGLE,
     P_HAS_SELECTION_ITEM,
@@ -69,6 +71,12 @@ CONTROL_TYPES = {
 
 ACCESS_DENIED_MSG = "access denied: the program runs as administrator, Pocket cannot read it"
 WINDOW_GONE_MSG = "window is gone"
+EMPTY_WAIT_S = 2.0
+EMPTY_RETRY_S = 0.2
+
+# comtypes returns a VARIANT with VT_ERROR for properties UIA does not support.
+_VT_ERROR = 10
+_VT_BYREF = 0x4000
 
 _SESSIONS = {}
 
@@ -191,8 +199,27 @@ def _rect(value):
     return [int(left), int(top), width, height]
 
 
+def _is_not_supported(value):
+    """True for UIA's "not supported" marker: a VT_ERROR VARIANT object.
+
+    comtypes returns the VARIANT itself for VT_ERROR values. Such an object is
+    truthy in Python, so it must never be used as a bool or a string.
+    """
+    vt = getattr(value, "vt", None)
+    if vt is None:
+        return False
+    try:
+        vt = int(vt)
+    except (TypeError, ValueError):
+        return False
+    return (vt & ~_VT_BYREF) == _VT_ERROR
+
+
 def _cached(element, prop):
-    return element.GetCachedPropertyValueEx(prop, True)
+    value = element.GetCachedPropertyValueEx(prop, True)
+    if value is None or _is_not_supported(value):
+        return None
+    return value
 
 
 def _cached_children(element):
@@ -232,7 +259,9 @@ def _make_control(element, control_id, parent_id):
             actions.append("select")
         if bool(_cached(element, P_HAS_EXPAND_COLLAPSE)):
             actions.append("expand")
-        if bool(_cached(element, P_HAS_VALUE)):
+        if bool(_cached(element, P_HAS_VALUE)) and not bool(
+            _cached(element, P_VALUE_IS_READ_ONLY)
+        ):
             actions.append("set_value")
         return {
             "id": control_id,
@@ -428,10 +457,30 @@ class WindowSession:
             raise ReaderError(f"action failed: {_com_error_text(exc)}") from exc
 
 
-def read_window(handle, limit=400, budget_s=2.0, automation=None):
-    """Read one window into a Snapshot and remember its session."""
+def read_window(
+    handle,
+    limit=400,
+    budget_s=2.0,
+    automation=None,
+    wait_s=EMPTY_WAIT_S,
+    interval_s=EMPTY_RETRY_S,
+):
+    """Read one window into a Snapshot and remember its session.
+
+    A window that is still loading can report zero controls at first. When the
+    read is empty (and not truncated), retry every interval_s for up to wait_s
+    before returning the snapshot with its empty_reason.
+    """
     session = WindowSession(handle, automation=automation)
     snapshot = session.read(limit=limit, budget_s=budget_s)
+    if not snapshot["controls"] and not snapshot["truncated"] and wait_s > 0:
+        deadline = time.monotonic() + float(wait_s)
+        interval = max(0.001, float(interval_s))
+        while time.monotonic() < deadline:
+            time.sleep(min(interval, max(0.0, deadline - time.monotonic())))
+            snapshot = session.read(limit=limit, budget_s=budget_s)
+            if snapshot["controls"] or snapshot["truncated"]:
+                break
     for snapshot_id, existing in list(_SESSIONS.items()):
         if existing.handle == session.handle:
             del _SESSIONS[snapshot_id]

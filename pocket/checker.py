@@ -39,6 +39,9 @@ CONFIRM_WORDS = (
 
 GRID_TYPES = {"Button", "CheckBox", "RadioButton"}
 
+# Calculator's "Clear" and "Clear entry" are ordinary edits, not destructive.
+SAFE_NAMES = {"clear", "clear entry"}
+
 
 def _confirm_pattern():
     parts = []
@@ -163,4 +166,7 @@ def fallback_screen(snapshot):
 def needs_confirmation(control):
     """True when a control's name looks like delete, send, pay, close and similar."""
     name = str(control.get("name") or "")
+    normalized = " ".join(name.casefold().split())
+    if normalized in SAFE_NAMES:
+        return False
     return bool(_CONFIRM_RE.search(name))
