@@ -114,6 +114,13 @@ def pin_display(old_snapshot, new_snapshot, pinned_control=None):
     A newly changed display wins. Otherwise the previously pinned control is
     followed to its nearest Text rect in the new snapshot, even if its id moved.
     """
+    new_controls = (new_snapshot or {}).get("controls") or []
+    if any(
+        isinstance(control, dict)
+        and str(control.get("type") or "") == "Document"
+        for control in new_controls
+    ):
+        return None
     changed = find_display(old_snapshot, new_snapshot)
     if changed is not None:
         return changed

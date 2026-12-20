@@ -1,0 +1,8 @@
+2026-12-19T16:32:36.550188Z ERROR codex_core::tools::router: error=apply_patch verification failed: invalid patch: The first line of the patch must be '*** Begin Patch'
+2026-12-19T16:32:52.250564Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\user\hacktober-2026\hackathons\fireworks-buildathon\pocket\pocket\checker.py:
+GRID_TYPES = {"Button", "CheckBox", "RadioButton"}
+
+CAPTION_NAMES_PLACEHOLDER = None
+2026-12-19T16:33:52.024025Z ERROR codex_core::tools::router: error=apply_patch verification failed: invalid patch: multiple operations target C:\Users\user\hacktober-2026\hackathons\fireworks-buildathon\pocket\pocket\writer.py
+2026-12-19T16:38:26.968242Z ERROR codex_core::tools::router: error=apply_patch verification failed: invalid patch: The first line of the patch must be '*** Begin Patch'
+2026-12-19T16:39:44.957110Z ERROR codex_core::tools::router: error=apply_patch verification failed: invalid patch: The first line of the patch must be '*** Begin Patch'

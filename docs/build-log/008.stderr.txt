@@ -1,0 +1,32 @@
+2026-12-19T16:44:21.669729Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\user\hacktober-2026\hackathons\fireworks-buildathon\pocket\pocket\writer.py:
+                "emphasis": "danger" if needs_confirmation(control) else "normal",
+            }
+        )
+    if isinstance(expanded_control, str):
+        old_by_id = {
+            control.get("id"): control
+            for control in (previous_snapshot.get("controls") or [])
+            if isinstance(control, dict)
+        }
+        expanded_control = old_by_id.get(expanded_control)
+    expanded_new = _find_expanded_control(controls, expanded_control)
+    signs = short_labels(controls)
+
+    items = []
+    for control in choices:
+        items.append(
+            {
+                "control": control["id"],
+                "label": signs.get(control["id"]) or _label(control),
+                "emphasis": "danger" if needs_confirmation(control) else "normal",
+            }
+        )
+    if expanded_new is not None:
+        items.append(
+            {
+                "control": expanded_new["id"],
+                "label": "Close menu",
+                "emphasis": "normal",
+                "action": "collapse",
+            }
+        )

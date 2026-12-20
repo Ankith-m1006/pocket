@@ -19,6 +19,8 @@ P_IS_PASSWORD = 30019
 P_PROCESS_ID = 30002
 P_VALUE = 30045
 P_VALUE_IS_READ_ONLY = 30046
+P_SELECTION_ITEM_IS_SELECTED = 30079
+P_TOGGLE_STATE = 30086
 
 # "Is <pattern> available" property ids
 P_HAS_INVOKE = 30031
@@ -44,6 +46,8 @@ CACHE_PROPERTIES = (
     P_PROCESS_ID,
     P_VALUE,
     P_VALUE_IS_READ_ONLY,
+    P_SELECTION_ITEM_IS_SELECTED,
+    P_TOGGLE_STATE,
     P_HAS_INVOKE,
     P_HAS_TOGGLE,
     P_HAS_SELECTION_ITEM,
@@ -79,6 +83,17 @@ _SESSIONS = {}
 
 class ReaderError(Exception):
     """A plain error meant to be shown to the user."""
+
+
+class ValueChangedError(ReaderError):
+    """The control's live value no longer matches the snapshot."""
+
+
+def normalise_breaks(value):
+    """Treat \\r\\n and \\r as the same line break as \\n."""
+    if value is None:
+        return ""
+    return str(value).replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _com_error_text(exc):
@@ -150,6 +165,29 @@ def _process_name(pid):
         kernel32.CloseHandle(ctypes.c_void_p(proc))
 
 
+SKIP_WINDOW_TITLES = {
+    "program manager",
+    "windows input experience",
+    "pop-uphost",
+}
+
+
+def _is_cloaked(hwnd):
+    """True when DWM reports the window as cloaked (attribute 14)."""
+    try:
+        dwmapi = ctypes.windll.dwmapi
+        cloaked = ctypes.c_int(0)
+        result = dwmapi.DwmGetWindowAttribute(
+            ctypes.c_void_p(hwnd),
+            14,
+            ctypes.byref(cloaked),
+            ctypes.sizeof(cloaked),
+        )
+        return result == 0 and cloaked.value != 0
+    except Exception:
+        return False
+
+
 def list_windows():
     """Visible top-level windows: handle, title, process name."""
     user32 = _user32()
@@ -158,8 +196,10 @@ def list_windows():
     @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
     def collect(hwnd, _lparam):
         if user32.IsWindowVisible(hwnd):
+            if _is_cloaked(hwnd):
+                return True
             title = _window_title(hwnd)
-            if title:
+            if title and title.strip().casefold() not in SKIP_WINDOW_TITLES:
                 found.append(
                     {
                         "handle": int(hwnd),
@@ -298,11 +338,12 @@ def _make_control(element, control_id, parent_id):
             actions.append("select")
         if _cached_bool(element, P_HAS_EXPAND_COLLAPSE):
             actions.append("expand")
+            actions.append("collapse")
         if _cached_bool(element, P_HAS_VALUE) and not _cached_bool(
             element, P_VALUE_IS_READ_ONLY
         ):
             actions.append("set_value")
-        return {
+        control = {
             "id": control_id,
             "type": control_type,
             "name": name,
@@ -313,6 +354,13 @@ def _make_control(element, control_id, parent_id):
             "parent": parent_id,
             "sensitive": sensitive,
         }
+        toggle_state = _cached(element, P_TOGGLE_STATE)
+        if toggle_state is not None:
+            control["checked"] = bool(toggle_state)
+        selected = _cached(element, P_SELECTION_ITEM_IS_SELECTED)
+        if selected is not None:
+            control["selected"] = bool(selected)
+        return control
     except Exception as exc:
         if _is_access_denied(exc):
             raise ReaderError(ACCESS_DENIED_MSG) from exc
@@ -442,6 +490,34 @@ class WindowSession:
                 snapshot["empty_reason"] = "no controls were found in this window"
         return snapshot
 
+    def live_value(self, control_id):
+        """Re-read the control's current value from the live element."""
+        element = self._elements.get(control_id)
+        if element is None:
+            raise ReaderError(f"unknown control id '{control_id}'")
+        uia = self._uia
+        try:
+            pattern = _pattern(
+                element,
+                PAT_VALUE,
+                getattr(uia, "IUIAutomationValuePattern", None),
+            )
+            if pattern is not None:
+                value = getattr(pattern, "CurrentValue", None)
+                if value is not None and not _is_not_supported(value):
+                    return str(value)
+            getter = getattr(element, "GetCurrentPropertyValue", None)
+            if callable(getter):
+                value = getter(P_VALUE)
+                if not _is_not_supported(value):
+                    return str(value)
+        except Exception as exc:
+            if _is_access_denied(exc):
+                raise ReaderError(ACCESS_DENIED_MSG) from exc
+            if not _is_com_error(exc):
+                raise
+        return self._controls.get(control_id, {}).get("value")
+
     def act(self, snapshot_id, control_id, action, value=None):
         if snapshot_id not in self._seen_snapshots:
             raise ReaderError("unknown snapshot id")
@@ -450,7 +526,9 @@ class WindowSession:
         if control_id not in self._controls:
             raise ReaderError(f"unknown control id '{control_id}'")
         control = self._controls[control_id]
-        if action not in control["actions"]:
+        if action not in control["actions"] and not (
+            action == "collapse" and "expand" in control["actions"]
+        ):
             raise ReaderError(f"unsupported action '{action}' for '{control_id}'")
         if not control["enabled"]:
             raise ReaderError(f"control '{control_id}' is disabled")
@@ -458,6 +536,10 @@ class WindowSession:
             raise ReaderError(f"control '{control_id}' is a password field")
         if action == "set_value" and value is None:
             raise ReaderError("set_value needs a value")
+        if action == "set_value":
+            live = self.live_value(control_id)
+            if normalise_breaks(live) != normalise_breaks(control.get("value")):
+                raise ValueChangedError("value changed on the computer")
         element = self._elements[control_id]
         uia = self._uia
         try:
@@ -481,6 +563,11 @@ class WindowSession:
                 if pattern is None:
                     raise ReaderError("expand is not supported")
                 pattern.Expand()
+            elif action == "collapse":
+                pattern = _pattern(element, PAT_EXPAND_COLLAPSE, getattr(uia, "IUIAutomationExpandCollapsePattern", None))
+                if pattern is None:
+                    raise ReaderError("collapse is not supported")
+                pattern.Collapse()
             elif action == "set_value":
                 pattern = _pattern(element, PAT_VALUE, getattr(uia, "IUIAutomationValuePattern", None))
                 if pattern is None:

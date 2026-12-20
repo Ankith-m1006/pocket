@@ -12,6 +12,7 @@ import secrets
 import socket
 import sys
 import threading
+import winreg
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -19,8 +20,8 @@ from urllib.parse import parse_qs, urlsplit
 from . import reader as reader_module
 from .checker import needs_confirmation
 from .display import match_text_controls, pin_display
-from .reader import ReaderError
-from .writer import write_screen
+from .reader import ReaderError, ValueChangedError, normalise_breaks
+from .writer import find_expanded_control, write_screen
 
 DEFAULT_PORT = 8765
 COOKIE_NAME = "pocket_token"
@@ -95,6 +96,8 @@ class UiaWorker:
 
 
 def _reader_error_response(exc):
+    if isinstance(exc, ValueChangedError):
+        return 409, {"error": "changed"}
     text = str(exc)
     lowered = text.casefold()
     if "window is gone" in lowered:
@@ -112,6 +115,44 @@ def _reader_error_response(exc):
     return 400, {"error": "action failed", "message": text}
 
 
+def _registry_value(root, path, name):
+    try:
+        with winreg.OpenKey(root, path) as key:
+            value, kind = winreg.QueryValueEx(key, name)
+        if kind == winreg.REG_DWORD or isinstance(value, int):
+            return value
+    except (OSError, ImportError, ValueError):
+        pass
+    return None
+
+
+def windows_theme():
+    """The Windows app theme and accent, with safe Fluent defaults."""
+    dark = False
+    value = _registry_value(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        "AppsUseLightTheme",
+    )
+    if value == 0:
+        dark = True
+    accent = "#0067c0"
+    raw = _registry_value(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Microsoft\Windows\DWM",
+        "AccentColor",
+    )
+    if raw is not None and raw < 0:
+        raw &= 0xFFFFFFFF
+    if raw is not None and 0 <= raw <= 0xFFFFFFFF:
+        # Windows stores the accent as an ABGR DWORD.
+        red = raw & 0xFF
+        green = (raw >> 8) & 0xFF
+        blue = (raw >> 16) & 0xFF
+        accent = "#{:02x}{:02x}{:02x}".format(red, green, blue)
+    return {"dark": dark, "accent": accent}
+
+
 class PocketApp:
     """Pairing state, current snapshots, and the single UIA worker."""
 
@@ -127,6 +168,7 @@ class PocketApp:
         self._snapshots = {}
         self._current_snapshot = {}
         self._pinned_displays = {}
+        self._open_menus = {}
 
     # Pairing -------------------------------------------------------------
 
@@ -208,14 +250,35 @@ class PocketApp:
         snapshot = self.backend.read_window(handle)
         self._store_snapshot(handle, snapshot)
         pinned = self._pinned_display_for(handle, snapshot)
+        open_menu = self._open_menus.get(handle)
+        if open_menu is None:
+            screen = write_screen(snapshot)
+        else:
+            screen = write_screen(
+                snapshot,
+                previous_snapshot=open_menu["snapshot"],
+                expanded_control=open_menu["control"],
+            )
+            if not _has_choices(screen):
+                self._open_menus.pop(handle, None)
+        if pinned is None:
+            pinned = self._initial_display(handle, snapshot)
         return {
-            "screen": write_screen(snapshot),
+            "screen": screen,
             "snapshot": snapshot,
             "display_control": pinned.get("id") if pinned is not None else None,
+            "theme": windows_theme(),
         }
 
     def _pinned_display_for(self, handle, snapshot):
         """Follow an existing pinned display to its new control by position."""
+        if any(
+            isinstance(control, dict)
+            and str(control.get("type") or "") == "Document"
+            for control in snapshot.get("controls") or []
+        ):
+            self._pinned_displays.pop(handle, None)
+            return None
         pinned = self._pinned_displays.get(handle)
         if not isinstance(pinned, dict):
             return None
@@ -223,6 +286,30 @@ class PocketApp:
         if not pairs:
             return None
         control = pairs[0][1]
+        self._pinned_displays[handle] = dict(control)
+        return control
+
+    def _initial_display(self, handle, snapshot):
+        """Pin Calculator's display the first time a window is read."""
+        if any(
+            isinstance(control, dict)
+            and str(control.get("type") or "") == "Document"
+            for control in snapshot.get("controls") or []
+        ):
+            return None
+        candidates = [
+            control
+            for control in snapshot.get("controls") or []
+            if isinstance(control, dict)
+            and str(control.get("type") or "") == "Text"
+            and str(control.get("name") or "").startswith("Display is ")
+        ]
+        if not candidates:
+            return None
+        candidates.sort(
+            key=lambda control: -(control.get("rect") or [0, 0, 0, 0])[3]
+        )
+        control = candidates[0]
         self._pinned_displays[handle] = dict(control)
         return control
 
@@ -263,9 +350,35 @@ class PocketApp:
                 "control": control_id,
                 "name": control.get("name") or "",
             }
+        if action == "set_value":
+            live_getter = getattr(session, "live_value", None)
+            if callable(live_getter):
+                live = live_getter(control_id)
+                if normalise_breaks(live) != normalise_breaks(control.get("value")):
+                    return 409, {"error": "changed"}
         session.act(snapshot_id, control_id, action, value)
         handle = session.handle
         old_snapshot = snapshot
+        open_menu = self._open_menus.get(handle)
+        if action == "collapse":
+            self._open_menus.pop(handle, None)
+            open_menu = None
+        elif (
+            open_menu is not None
+            and str(control.get("type") or "") == "ListItem"
+            and str((open_menu["control"] or {}).get("type") or "") == "ComboBox"
+        ):
+            # Ids shift between snapshots, so find the ComboBox again.
+            combo = find_expanded_control(
+                old_snapshot.get("controls") or [], open_menu["control"]
+            )
+            if combo is not None:
+                try:
+                    session.act(snapshot_id, combo["id"], "collapse", None)
+                except ReaderError:
+                    pass  # the item was selected; some lists close themselves
+            self._open_menus.pop(handle, None)
+            open_menu = None
         snapshot = self.backend.read_window(handle)
         self._store_snapshot(handle, snapshot)
         display = pin_display(
@@ -275,10 +388,25 @@ class PocketApp:
             self._pinned_displays[handle] = dict(display)
         else:
             self._pinned_displays.pop(handle, None)
+            display = self._initial_display(handle, snapshot)
+        if action == "expand":
+            open_menu = {"snapshot": old_snapshot, "control": control}
+            self._open_menus[handle] = open_menu
+        if open_menu is None:
+            screen = write_screen(snapshot)
+        else:
+            screen = write_screen(
+                snapshot,
+                previous_snapshot=open_menu["snapshot"],
+                expanded_control=open_menu["control"],
+            )
+            if not _has_choices(screen):
+                self._open_menus.pop(handle, None)
         return 200, {
-            "screen": write_screen(snapshot),
+            "screen": screen,
             "snapshot": snapshot,
             "display_control": display.get("id") if display is not None else None,
+            "theme": windows_theme(),
         }
 
     def act(self, snapshot_id, control_id, action, value=None, confirmed=False):
@@ -288,6 +416,13 @@ class PocketApp:
 
     def close(self):
         self.worker.close()
+
+
+def _has_choices(screen):
+    return any(
+        isinstance(section, dict) and section.get("heading") == "Choices"
+        for section in (screen.get("sections") or [])
+    )
 
 
 def _parse_host(value):

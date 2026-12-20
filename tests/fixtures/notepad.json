@@ -1,0 +1,2281 @@
+[
+ {
+  "snapshot_id": "sd2fe868886",
+  "window": {
+   "title": "notes 1.txt - Notepad",
+   "process": "Notepad.exe"
+  },
+  "controls": [
+   {
+    "id": "c1",
+    "type": "Document",
+    "name": "Text editor",
+    "enabled": true,
+    "rect": [
+     140,
+     330,
+     1263,
+     402
+    ],
+    "actions": [
+     "set_value"
+    ],
+    "value": "line one\rline two",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c2",
+    "type": "TabItem",
+    "name": "notes 1.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     225,
+     266,
+     39,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c3",
+    "type": "Text",
+    "name": "notes 1.txt",
+    "enabled": true,
+    "rect": [
+     225,
+     274,
+     34,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c2",
+    "sensitive": false
+   },
+   {
+    "id": "c4",
+    "type": "TabItem",
+    "name": "notes 2.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     264,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c5",
+    "type": "Text",
+    "name": "notes 2.txt",
+    "enabled": true,
+    "rect": [
+     274,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c4",
+    "sensitive": false
+   },
+   {
+    "id": "c6",
+    "type": "TabItem",
+    "name": "notes 3.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     344,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c7",
+    "type": "Text",
+    "name": "notes 3.txt",
+    "enabled": true,
+    "rect": [
+     354,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c6",
+    "sensitive": false
+   },
+   {
+    "id": "c8",
+    "type": "TabItem",
+    "name": "notes 4.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     424,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c9",
+    "type": "Text",
+    "name": "notes 4.txt",
+    "enabled": true,
+    "rect": [
+     434,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c8",
+    "sensitive": false
+   },
+   {
+    "id": "c10",
+    "type": "TabItem",
+    "name": "notes 5.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     504,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c11",
+    "type": "Text",
+    "name": "notes 5.txt",
+    "enabled": true,
+    "rect": [
+     514,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c10",
+    "sensitive": false
+   },
+   {
+    "id": "c12",
+    "type": "TabItem",
+    "name": "notes 6.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     584,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c13",
+    "type": "Text",
+    "name": "notes 6.txt",
+    "enabled": true,
+    "rect": [
+     594,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c12",
+    "sensitive": false
+   },
+   {
+    "id": "c14",
+    "type": "TabItem",
+    "name": "notes 7.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     664,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c15",
+    "type": "Text",
+    "name": "notes 7.txt",
+    "enabled": true,
+    "rect": [
+     674,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c14",
+    "sensitive": false
+   },
+   {
+    "id": "c16",
+    "type": "TabItem",
+    "name": "notes 8.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     744,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c17",
+    "type": "Text",
+    "name": "notes 8.txt",
+    "enabled": true,
+    "rect": [
+     754,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c16",
+    "sensitive": false
+   },
+   {
+    "id": "c18",
+    "type": "TabItem",
+    "name": "notes 9.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     824,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c19",
+    "type": "Text",
+    "name": "notes 9.txt",
+    "enabled": true,
+    "rect": [
+     834,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c18",
+    "sensitive": false
+   },
+   {
+    "id": "c20",
+    "type": "TabItem",
+    "name": "notes 10.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     904,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c21",
+    "type": "Text",
+    "name": "notes 10.txt",
+    "enabled": true,
+    "rect": [
+     914,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c20",
+    "sensitive": false
+   },
+   {
+    "id": "c22",
+    "type": "TabItem",
+    "name": "notes 11.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     984,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c23",
+    "type": "Text",
+    "name": "notes 11.txt",
+    "enabled": true,
+    "rect": [
+     994,
+     274,
+     58,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c22",
+    "sensitive": false
+   },
+   {
+    "id": "c24",
+    "type": "TabItem",
+    "name": "notes 12.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     1060,
+     266,
+     86,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c25",
+    "type": "Text",
+    "name": "notes 12.txt",
+    "enabled": true,
+    "rect": [
+     1074,
+     274,
+     30,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c24",
+    "sensitive": false
+   },
+   {
+    "id": "c26",
+    "type": "Button",
+    "name": "Close Tab",
+    "enabled": true,
+    "rect": [
+     1107,
+     270,
+     32,
+     24
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c24",
+    "sensitive": false
+   },
+   {
+    "id": "c27",
+    "type": "Button",
+    "name": "Add New Tab",
+    "enabled": true,
+    "rect": [
+     1193,
+     271,
+     32,
+     24
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c28",
+    "type": "MenuItem",
+    "name": "File",
+    "enabled": true,
+    "rect": [
+     144,
+     298,
+     42,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c29",
+    "type": "MenuItem",
+    "name": "Edit",
+    "enabled": true,
+    "rect": [
+     194,
+     298,
+     44,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c30",
+    "type": "MenuItem",
+    "name": "View",
+    "enabled": true,
+    "rect": [
+     246,
+     298,
+     50,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c31",
+    "type": "Button",
+    "name": "Headings",
+    "enabled": true,
+    "rect": [
+     606,
+     298,
+     56,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c32",
+    "type": "Button",
+    "name": "Lists",
+    "enabled": true,
+    "rect": [
+     662,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c33",
+    "type": "Button",
+    "name": "Bold (Ctrl+B)",
+    "enabled": true,
+    "rect": [
+     720,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c34",
+    "type": "Button",
+    "name": "Italic (Ctrl+I)",
+    "enabled": true,
+    "rect": [
+     752,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c35",
+    "type": "Button",
+    "name": "Strikethrough (Ctrl+Shift+X)",
+    "enabled": true,
+    "rect": [
+     784,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c36",
+    "type": "Button",
+    "name": "Link (Ctrl+K)",
+    "enabled": true,
+    "rect": [
+     816,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c37",
+    "type": "Button",
+    "name": "Table",
+    "enabled": true,
+    "rect": [
+     848,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c38",
+    "type": "Button",
+    "name": "Clear formatting (Ctrl+Space)",
+    "enabled": true,
+    "rect": [
+     905,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c39",
+    "type": "Button",
+    "name": "Writing tools",
+    "enabled": true,
+    "rect": [
+     1235,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c40",
+    "type": "Button",
+    "name": "What's new",
+    "enabled": true,
+    "rect": [
+     1296,
+     298,
+     30,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c41",
+    "type": "Button",
+    "name": "User avatar",
+    "enabled": true,
+    "rect": [
+     1330,
+     298,
+     30,
+     32
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c42",
+    "type": "Button",
+    "name": "Settings",
+    "enabled": true,
+    "rect": [
+     1364,
+     298,
+     30,
+     32
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c43",
+    "type": "Text",
+    "name": "Line 1,\nColumn 1",
+    "enabled": true,
+    "rect": [
+     156,
+     740,
+     59,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c44",
+    "type": "Text",
+    "name": "32 characters",
+    "enabled": true,
+    "rect": [
+     245,
+     740,
+     72,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c45",
+    "type": "Text",
+    "name": "Plain text",
+    "enabled": true,
+    "rect": [
+     447,
+     732,
+     62,
+     32
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c46",
+    "type": "Text",
+    "name": "Zoom",
+    "enabled": true,
+    "rect": [
+     1032,
+     740,
+     31,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c47",
+    "type": "Text",
+    "name": " Unix (LF)",
+    "enabled": true,
+    "rect": [
+     1100,
+     740,
+     50,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c48",
+    "type": "Text",
+    "name": " UTF-8",
+    "enabled": true,
+    "rect": [
+     1268,
+     740,
+     36,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c49",
+    "type": "MenuItem",
+    "name": "System",
+    "enabled": true,
+    "rect": [
+     141,
+     263,
+     22,
+     22
+    ],
+    "actions": [
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c50",
+    "type": "Button",
+    "name": "Minimize",
+    "enabled": true,
+    "rect": [
+     1261,
+     257,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c51",
+    "type": "Button",
+    "name": "Maximize",
+    "enabled": true,
+    "rect": [
+     1309,
+     257,
+     47,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c52",
+    "type": "Button",
+    "name": "Close",
+    "enabled": true,
+    "rect": [
+     1356,
+     257,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   }
+  ],
+  "truncated": false,
+  "read_ms": 1040
+ },
+ {
+  "snapshot_id": "s8c43d8560c",
+  "window": {
+   "title": "notes 1.txt - Notepad",
+   "process": "Notepad.exe"
+  },
+  "controls": [
+   {
+    "id": "c1",
+    "type": "MenuItem",
+    "name": "New tab",
+    "enabled": true,
+    "rect": [
+     149,
+     334,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c2",
+    "type": "Text",
+    "name": "New tab",
+    "enabled": true,
+    "rect": [
+     160,
+     338,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c1",
+    "sensitive": false
+   },
+   {
+    "id": "c3",
+    "type": "MenuItem",
+    "name": "New window",
+    "enabled": true,
+    "rect": [
+     149,
+     367,
+     240,
+     28
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c4",
+    "type": "Text",
+    "name": "New window",
+    "enabled": true,
+    "rect": [
+     160,
+     371,
+     122,
+     18
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c3",
+    "sensitive": false
+   },
+   {
+    "id": "c5",
+    "type": "MenuItem",
+    "name": "New Markdown tab",
+    "enabled": true,
+    "rect": [
+     149,
+     400,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c6",
+    "type": "Text",
+    "name": "New Markdown tab",
+    "enabled": true,
+    "rect": [
+     160,
+     404,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c5",
+    "sensitive": false
+   },
+   {
+    "id": "c7",
+    "type": "MenuItem",
+    "name": "Open",
+    "enabled": true,
+    "rect": [
+     149,
+     433,
+     240,
+     28
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c8",
+    "type": "Text",
+    "name": "Open",
+    "enabled": true,
+    "rect": [
+     160,
+     437,
+     122,
+     18
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c7",
+    "sensitive": false
+   },
+   {
+    "id": "c9",
+    "type": "MenuItem",
+    "name": "Recent",
+    "enabled": true,
+    "rect": [
+     149,
+     465,
+     240,
+     28
+    ],
+    "actions": [
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c10",
+    "type": "Text",
+    "name": "Recent",
+    "enabled": true,
+    "rect": [
+     160,
+     469,
+     182,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c11",
+    "type": "MenuItem",
+    "name": "Save",
+    "enabled": true,
+    "rect": [
+     149,
+     497,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c12",
+    "type": "Text",
+    "name": "Save",
+    "enabled": true,
+    "rect": [
+     160,
+     501,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c11",
+    "sensitive": false
+   },
+   {
+    "id": "c13",
+    "type": "MenuItem",
+    "name": "Save as",
+    "enabled": true,
+    "rect": [
+     149,
+     530,
+     240,
+     28
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c14",
+    "type": "Text",
+    "name": "Save as",
+    "enabled": true,
+    "rect": [
+     160,
+     534,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c13",
+    "sensitive": false
+   },
+   {
+    "id": "c15",
+    "type": "MenuItem",
+    "name": "Save all",
+    "enabled": true,
+    "rect": [
+     149,
+     562,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c16",
+    "type": "Text",
+    "name": "Save all",
+    "enabled": true,
+    "rect": [
+     160,
+     566,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c15",
+    "sensitive": false
+   },
+   {
+    "id": "c17",
+    "type": "MenuItem",
+    "name": "Page setup",
+    "enabled": true,
+    "rect": [
+     149,
+     598,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c18",
+    "type": "Text",
+    "name": "Page setup",
+    "enabled": true,
+    "rect": [
+     160,
+     602,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c17",
+    "sensitive": false
+   },
+   {
+    "id": "c19",
+    "type": "MenuItem",
+    "name": "Print",
+    "enabled": true,
+    "rect": [
+     149,
+     632,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c20",
+    "type": "Text",
+    "name": "Print",
+    "enabled": true,
+    "rect": [
+     160,
+     636,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c19",
+    "sensitive": false
+   },
+   {
+    "id": "c21",
+    "type": "MenuItem",
+    "name": "Close tab",
+    "enabled": true,
+    "rect": [
+     149,
+     668,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c22",
+    "type": "Text",
+    "name": "Close tab",
+    "enabled": true,
+    "rect": [
+     160,
+     672,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c21",
+    "sensitive": false
+   },
+   {
+    "id": "c23",
+    "type": "MenuItem",
+    "name": "Close window",
+    "enabled": true,
+    "rect": [
+     149,
+     700,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c24",
+    "type": "Text",
+    "name": "Close window",
+    "enabled": true,
+    "rect": [
+     160,
+     704,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c23",
+    "sensitive": false
+   },
+   {
+    "id": "c25",
+    "type": "MenuItem",
+    "name": "Exit",
+    "enabled": true,
+    "rect": [
+     149,
+     734,
+     240,
+     29
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c26",
+    "type": "Text",
+    "name": "Exit",
+    "enabled": true,
+    "rect": [
+     160,
+     738,
+     122,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c25",
+    "sensitive": false
+   },
+   {
+    "id": "c27",
+    "type": "Document",
+    "name": "Text editor",
+    "enabled": true,
+    "rect": [
+     140,
+     330,
+     1263,
+     402
+    ],
+    "actions": [
+     "set_value"
+    ],
+    "value": "line one\rline two",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c28",
+    "type": "TabItem",
+    "name": "notes 1.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     225,
+     266,
+     39,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c29",
+    "type": "Text",
+    "name": "notes 1.txt",
+    "enabled": true,
+    "rect": [
+     225,
+     274,
+     34,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c28",
+    "sensitive": false
+   },
+   {
+    "id": "c30",
+    "type": "TabItem",
+    "name": "notes 2.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     264,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c31",
+    "type": "Text",
+    "name": "notes 2.txt",
+    "enabled": true,
+    "rect": [
+     274,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c30",
+    "sensitive": false
+   },
+   {
+    "id": "c32",
+    "type": "TabItem",
+    "name": "notes 3.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     344,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c33",
+    "type": "Text",
+    "name": "notes 3.txt",
+    "enabled": true,
+    "rect": [
+     354,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c32",
+    "sensitive": false
+   },
+   {
+    "id": "c34",
+    "type": "TabItem",
+    "name": "notes 4.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     424,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c35",
+    "type": "Text",
+    "name": "notes 4.txt",
+    "enabled": true,
+    "rect": [
+     434,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c34",
+    "sensitive": false
+   },
+   {
+    "id": "c36",
+    "type": "TabItem",
+    "name": "notes 5.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     504,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c37",
+    "type": "Text",
+    "name": "notes 5.txt",
+    "enabled": true,
+    "rect": [
+     514,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c36",
+    "sensitive": false
+   },
+   {
+    "id": "c38",
+    "type": "TabItem",
+    "name": "notes 6.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     584,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c39",
+    "type": "Text",
+    "name": "notes 6.txt",
+    "enabled": true,
+    "rect": [
+     594,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c38",
+    "sensitive": false
+   },
+   {
+    "id": "c40",
+    "type": "TabItem",
+    "name": "notes 7.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     664,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c41",
+    "type": "Text",
+    "name": "notes 7.txt",
+    "enabled": true,
+    "rect": [
+     674,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c40",
+    "sensitive": false
+   },
+   {
+    "id": "c42",
+    "type": "TabItem",
+    "name": "notes 8.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     744,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c43",
+    "type": "Text",
+    "name": "notes 8.txt",
+    "enabled": true,
+    "rect": [
+     754,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c42",
+    "sensitive": false
+   },
+   {
+    "id": "c44",
+    "type": "TabItem",
+    "name": "notes 9.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     824,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c45",
+    "type": "Text",
+    "name": "notes 9.txt",
+    "enabled": true,
+    "rect": [
+     834,
+     274,
+     22,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c44",
+    "sensitive": false
+   },
+   {
+    "id": "c46",
+    "type": "TabItem",
+    "name": "notes 10.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     904,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c47",
+    "type": "Text",
+    "name": "notes 10.txt",
+    "enabled": true,
+    "rect": [
+     914,
+     274,
+     66,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c46",
+    "sensitive": false
+   },
+   {
+    "id": "c48",
+    "type": "TabItem",
+    "name": "notes 11.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     984,
+     266,
+     80,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c49",
+    "type": "Text",
+    "name": "notes 11.txt",
+    "enabled": true,
+    "rect": [
+     994,
+     274,
+     58,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c48",
+    "sensitive": false
+   },
+   {
+    "id": "c50",
+    "type": "TabItem",
+    "name": "notes 12.txt. Unmodified.",
+    "enabled": true,
+    "rect": [
+     1060,
+     266,
+     86,
+     32
+    ],
+    "actions": [
+     "select"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c51",
+    "type": "Text",
+    "name": "notes 12.txt",
+    "enabled": true,
+    "rect": [
+     1074,
+     274,
+     30,
+     15
+    ],
+    "actions": [],
+    "value": null,
+    "parent": "c50",
+    "sensitive": false
+   },
+   {
+    "id": "c52",
+    "type": "Button",
+    "name": "Close Tab",
+    "enabled": true,
+    "rect": [
+     1107,
+     270,
+     32,
+     24
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c50",
+    "sensitive": false
+   },
+   {
+    "id": "c53",
+    "type": "Button",
+    "name": "Add New Tab",
+    "enabled": true,
+    "rect": [
+     1193,
+     271,
+     32,
+     24
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c54",
+    "type": "MenuItem",
+    "name": "File",
+    "enabled": true,
+    "rect": [
+     144,
+     298,
+     42,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c55",
+    "type": "MenuItem",
+    "name": "Edit",
+    "enabled": true,
+    "rect": [
+     194,
+     298,
+     44,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c56",
+    "type": "MenuItem",
+    "name": "View",
+    "enabled": true,
+    "rect": [
+     246,
+     298,
+     50,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c57",
+    "type": "Button",
+    "name": "Headings",
+    "enabled": true,
+    "rect": [
+     606,
+     298,
+     56,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c58",
+    "type": "Button",
+    "name": "Lists",
+    "enabled": true,
+    "rect": [
+     662,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c59",
+    "type": "Button",
+    "name": "Bold (Ctrl+B)",
+    "enabled": true,
+    "rect": [
+     720,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c60",
+    "type": "Button",
+    "name": "Italic (Ctrl+I)",
+    "enabled": true,
+    "rect": [
+     752,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c61",
+    "type": "Button",
+    "name": "Strikethrough (Ctrl+Shift+X)",
+    "enabled": true,
+    "rect": [
+     784,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c62",
+    "type": "Button",
+    "name": "Link (Ctrl+K)",
+    "enabled": true,
+    "rect": [
+     816,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c63",
+    "type": "Button",
+    "name": "Table",
+    "enabled": true,
+    "rect": [
+     848,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c64",
+    "type": "Button",
+    "name": "Clear formatting (Ctrl+Space)",
+    "enabled": true,
+    "rect": [
+     905,
+     298,
+     32,
+     32
+    ],
+    "actions": [
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c65",
+    "type": "Button",
+    "name": "Writing tools",
+    "enabled": true,
+    "rect": [
+     1235,
+     298,
+     57,
+     32
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c66",
+    "type": "Button",
+    "name": "What's new",
+    "enabled": true,
+    "rect": [
+     1296,
+     298,
+     30,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c67",
+    "type": "Button",
+    "name": "User avatar",
+    "enabled": true,
+    "rect": [
+     1330,
+     298,
+     30,
+     32
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c68",
+    "type": "Button",
+    "name": "Settings",
+    "enabled": true,
+    "rect": [
+     1364,
+     298,
+     30,
+     32
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c69",
+    "type": "Text",
+    "name": "Line 1,\nColumn 1",
+    "enabled": true,
+    "rect": [
+     156,
+     740,
+     59,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c70",
+    "type": "Text",
+    "name": "32 characters",
+    "enabled": true,
+    "rect": [
+     245,
+     740,
+     72,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c71",
+    "type": "Text",
+    "name": "Plain text",
+    "enabled": true,
+    "rect": [
+     447,
+     732,
+     62,
+     32
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c72",
+    "type": "Text",
+    "name": "Zoom",
+    "enabled": true,
+    "rect": [
+     1032,
+     740,
+     31,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c73",
+    "type": "Text",
+    "name": " Unix (LF)",
+    "enabled": true,
+    "rect": [
+     1100,
+     740,
+     50,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c74",
+    "type": "Text",
+    "name": " UTF-8",
+    "enabled": true,
+    "rect": [
+     1268,
+     740,
+     36,
+     16
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c75",
+    "type": "MenuItem",
+    "name": "System",
+    "enabled": true,
+    "rect": [
+     141,
+     263,
+     22,
+     22
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c76",
+    "type": "Button",
+    "name": "Minimize",
+    "enabled": true,
+    "rect": [
+     1261,
+     257,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c77",
+    "type": "Button",
+    "name": "Maximize",
+    "enabled": true,
+    "rect": [
+     1309,
+     257,
+     47,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c78",
+    "type": "Button",
+    "name": "Close",
+    "enabled": true,
+    "rect": [
+     1356,
+     257,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   }
+  ],
+  "truncated": false,
+  "read_ms": 929
+ }
+]

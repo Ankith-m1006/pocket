@@ -1,11 +1,27 @@
-"""Plain-code checks on screens written by the model, plus a built-in fallback."""
+"""Plain-code checks on screens, plus a built-in layout fallback."""
 
 import re
 import statistics
 
-from .labels import normalize_name, short_labels
+from .labels import (
+    caption_label,
+    normalize_name,
+    short_labels,
+    strip_shortcut_hint,
+)
 
 LAYOUTS = {"grid", "list", "row"}
+SECTION_ROLES = {
+    "titlebar",
+    "tabs",
+    "toolbar",
+    "document",
+    "status",
+    "keypad",
+    "choices",
+    "side",
+    "body",
+}
 EMPHASIS = {"normal", "primary", "danger"}
 MAX_COLUMNS = 5
 MAX_LABEL = 40
@@ -43,6 +59,11 @@ CONFIRM_WORDS = (
 )
 
 GRID_TYPES = {"Button", "CheckBox", "RadioButton"}
+PACK_TYPES = {"Button", "MenuItem", "Hyperlink", "CheckBox"}
+PACK_COLUMNS = 3
+PACK_MAX_LABEL = 16
+
+FULL_WIDTH_TYPES = {"Document", "Edit", "ComboBox"}
 
 CAPTION_NAMES = {"minimize", "maximize", "restore", "close"}
 
@@ -65,6 +86,7 @@ def check_screen(snapshot, screen):
     errors = []
     controls = snapshot.get("controls", [])
     known = {c["id"]: c for c in controls}
+    ignored = _ignored_control_ids(controls)
 
     if screen.get("snapshot_id") != snapshot.get("snapshot_id"):
         errors.append("wrong snapshot_id")
@@ -72,6 +94,9 @@ def check_screen(snapshot, screen):
     used = []
     item_count = 0
     for number, section in enumerate(screen.get("sections", []), 1):
+        role = section.get("role") or "body"
+        if role not in SECTION_ROLES:
+            errors.append(f"unknown role {role!r} in section {number}")
         layout = section.get("layout")
         if layout not in LAYOUTS:
             errors.append(f"unknown layout {layout!r} in section {number}")
@@ -97,7 +122,9 @@ def check_screen(snapshot, screen):
             label = item.get("label")
             if not isinstance(label, str):
                 errors.append(f"label for {control_id!r} must be text")
-            elif len(label) > MAX_LABEL:
+            elif len(label) > MAX_LABEL and not _label_is_value(
+                known.get(control_id), label
+            ):
                 errors.append(f"label over 40 characters for {control_id!r}")
 
     seen = set()
@@ -113,19 +140,35 @@ def check_screen(snapshot, screen):
         c["id"]
         for c in controls
         if c.get("enabled") and c.get("actions") and c["id"] not in seen
+        and c["id"] not in ignored
     ]
     return {"ok": not errors, "errors": errors, "missing": missing}
 
 
 def _label(control):
-    text = control.get("name") or ""
-    if not text and not control.get("sensitive"):
-        text = str(control.get("value") or "")
-    if not text:
-        text = control.get("type") or "Control"
-    if len(text) > MAX_LABEL:
+    name = strip_shortcut_hint(control.get("name") or "")
+    if name:
+        text = name
+        from_value = False
+    else:
+        value = "" if control.get("sensitive") else str(control.get("value") or "")
+        if value:
+            text = value
+            from_value = True
+        else:
+            text = control.get("type") or "Control"
+            from_value = False
+    if not from_value and len(text) > MAX_LABEL:
         text = text[: MAX_LABEL - 3] + "..."
     return text
+
+
+def _label_is_value(control, label):
+    """True when a label is a control's full value (values are never shortened)."""
+    if not isinstance(control, dict) or control.get("sensitive"):
+        return False
+    value = str(control.get("value") or "")
+    return bool(value) and label == value
 
 
 def _rect_values(control):
@@ -276,20 +319,40 @@ def _similar_width(first, second):
     return abs(first - second) <= 0.25 * wider
 
 
-def _is_caption_name(name):
+_NOT_TITLE_SUFFIXES = {
+    "tab",
+    "tabs",
+    "window",
+    "windows",
+    "document",
+    "file",
+    "menu",
+    "all",
+    "page",
+}
+
+
+def _is_caption_name(name, title=None):
     """True for Minimize, Maximize, Restore or Close, with or without a title.
 
     Real UIA names include the window title: "Minimize Calculator",
-    "Restore Calculator", "Close Calculator". Exact-name matching missed them.
+    "Restore Calculator", "Close Calculator". Other buttons such as
+    "Close Tab" must not be mistaken for a caption.
     """
     normalized = normalize_name(name)
     if normalized in CAPTION_NAMES:
         return True
-    first = normalized.split(" ", 1)[0]
-    return first in CAPTION_NAMES
+    parts = normalized.split(" ", 1)
+    if len(parts) != 2 or parts[0] not in CAPTION_NAMES:
+        return False
+    rest = parts[1]
+    if title is not None:
+        wanted = normalize_name(title)
+        return bool(wanted) and (rest == wanted or wanted.endswith(rest))
+    return rest not in _NOT_TITLE_SUFFIXES
 
 
-def caption_controls(controls):
+def caption_controls(controls, title=None):
     """Caption buttons on the window's top row, left to right."""
     rows, _ = _rows(controls)
     if not rows:
@@ -297,7 +360,7 @@ def caption_controls(controls):
     return [
         control
         for control, _ in rows[0]
-        if _is_caption_name(control.get("name"))
+        if _is_caption_name(control.get("name"), title)
     ]
 
 
@@ -308,20 +371,123 @@ def caption_control_ids(snapshot):
         for control in (snapshot.get("controls") or [])
         if isinstance(control, dict)
     ]
+    title = (snapshot.get("window") or {}).get("title")
     return {
         control.get("id")
-        for control in caption_controls(controls)
+        for control in caption_controls(controls, title)
         if control.get("id") is not None
     }
 
 
-def _append_sections(sections, heading, layout, columns, items):
+def _is_system_menu(control):
+    return (
+        str(control.get("type") or "") == "MenuItem"
+        and normalize_name(control.get("name")) == "system"
+    )
+
+
+def _xy(control):
+    rect = _rect_values(control)
+    if rect is None:
+        return (float("inf"), float("inf"))
+    return (rect[0], rect[1])
+
+
+def _position(control):
+    rect = _rect_values(control)
+    if rect is None:
+        return (float("inf"), float("inf"))
+    return (rect[1], rect[0])
+
+
+def window_controls(controls, title=None):
+    """Window caption buttons plus the System menu item, left to right."""
+    items = []
+    seen = set()
+    for control in list(caption_controls(controls, title)) + [
+        control
+        for control in controls
+        if isinstance(control, dict) and _is_system_menu(control)
+    ]:
+        key = control.get("id")
+        if key is not None and key in seen:
+            continue
+        if key is not None:
+            seen.add(key)
+        items.append(control)
+    items.sort(key=_xy)
+    return items
+
+
+def window_control_ids(snapshot):
+    """Ids of caption buttons and the System menu item in this snapshot."""
+    controls = [
+        control
+        for control in (snapshot.get("controls") or [])
+        if isinstance(control, dict)
+    ]
+    title = (snapshot.get("window") or {}).get("title")
+    return {
+        control.get("id")
+        for control in window_controls(controls, title)
+        if control.get("id") is not None
+    }
+
+
+def _ignored_control_ids(controls):
+    """Ids of controls that are deliberately not shown in the layout."""
+    by_id = {
+        control.get("id"): control
+        for control in controls
+        if control.get("id") is not None
+    }
+    ignored = set()
+    for control in controls:
+        if not isinstance(control, dict) or control.get("id") is None:
+            continue
+        parent = by_id.get(control.get("parent"))
+        if (
+            str(control.get("type") or "") == "Button"
+            and parent is not None
+            and str(parent.get("type") or "") == "ComboBox"
+        ):
+            ignored.add(control["id"])
+    return ignored
+
+
+def _drop_child_text(controls):
+    """Drop a Text whose parent TabItem/Button/ListItem/MenuItem has its words."""
+    by_id = {
+        control.get("id"): control
+        for control in controls
+        if control.get("id") is not None
+    }
+    kept = []
+    for control in controls:
+        if str(control.get("type") or "") == "Text":
+            parent = by_id.get(control.get("parent"))
+            if parent is not None and str(parent.get("type") or "") in {
+                "TabItem",
+                "Button",
+                "ListItem",
+                "MenuItem",
+            }:
+                words = normalize_name(control.get("name"))
+                parent_words = normalize_name(parent.get("name"))
+                if words and words in parent_words:
+                    continue
+        kept.append(control)
+    return kept
+
+
+def _append_sections(sections, heading, layout, columns, items, role="body"):
     for start in range(0, len(items), MAX_ITEMS):
         chunk = items[start : start + MAX_ITEMS]
         if chunk:
             sections.append(
                 {
                     "heading": heading,
+                    "role": role,
                     "layout": layout,
                     "columns": columns,
                     "items": chunk,
@@ -345,21 +511,65 @@ def _region_blocks(rows, loose):
     return [(block[3], block[4]) for block in blocks]
 
 
+def _packed_button_groups(controls, make_item):
+    """Groups of short button-like controls that become a three-column grid."""
+    rows, _ = _rows(controls)
+
+    def packable(row):
+        return all(
+            str(control.get("type") or "") in PACK_TYPES
+            and len(make_item(control)["label"]) <= PACK_MAX_LABEL
+            for control, _ in row
+        )
+
+    groups = []
+    index = 0
+    while index < len(rows):
+        row = rows[index]
+        if packable(row) and len(row) > MAX_COLUMNS:
+            groups.append([control for control, _ in row])
+            index += 1
+            continue
+        if (
+            packable(row)
+            and len(row) == 1
+            and index + 1 < len(rows)
+            and len(rows[index + 1]) == 1
+            and packable(rows[index + 1])
+        ):
+            group = [row[0][0]]
+            index += 1
+            while index < len(rows):
+                candidate = rows[index]
+                if len(candidate) != 1 or not packable(candidate):
+                    break
+                group.append(candidate[0][0])
+                index += 1
+            groups.append(group)
+            continue
+        index += 1
+    return groups
+
+
 def _region_sections(region_controls, make_item, caption_ids):
     controls = [
         control
         for control in region_controls
         if control.get("id") not in caption_ids
     ]
-    rows, loose = _rows(controls)
-    # Enabled controls may come before disabled ones inside their own section.
-    rows = [
-        sorted(
-            row,
-            key=lambda pair: 0 if pair[0].get("enabled", True) else 1,
-        )
-        for row in rows
+    full_width = [
+        control
+        for control in controls
+        if str(control.get("type") or "") in FULL_WIDTH_TYPES
     ]
+    normal = [
+        control
+        for control in controls
+        if str(control.get("type") or "") not in FULL_WIDTH_TYPES
+    ]
+    rows, loose = _rows(normal)
+    for control in full_width:
+        loose.append((control, _rect_values(control)))
     blocks = _region_blocks(rows, loose)
     sections = []
     index = 0
@@ -401,38 +611,342 @@ def _region_sections(region_controls, make_item, caption_ids):
     return sections
 
 
+def _row_top(row):
+    return min(rect[1] for _, rect in row)
+
+
+def _row_is_toolbar(row):
+    if len(row) > 5:
+        return all(
+            str(control.get("type") or "")
+            in {"Button", "MenuItem", "Hyperlink", "CheckBox", "RadioButton"}
+            for control, _ in row
+        )
+    return bool(row) and all(
+        str(control.get("type") or "") == "MenuItem" for control, _ in row
+    )
+
+
+def _keypad_groups(rows):
+    """Runs of at least three button rows with 3-5 similar columns."""
+    groups = []
+    index = 0
+    while index < len(rows):
+        row = rows[index]
+        count = len(row)
+        if not (
+            3 <= count <= 5
+            and all(str(c.get("type") or "") == "Button" for c, _ in row)
+        ):
+            index += 1
+            continue
+        width = _row_width(row)
+        run = [row]
+        next_index = index + 1
+        while next_index < len(rows):
+            candidate = rows[next_index]
+            if (
+                len(candidate) != count
+                or not all(
+                    str(c.get("type") or "") == "Button"
+                    for c, _ in candidate
+                )
+                or not _similar_width(width, _row_width(candidate))
+            ):
+                break
+            run.append(candidate)
+            next_index += 1
+        if len(run) >= 3:
+            groups.append(run)
+        index = next_index
+    return groups
+
+
 def fallback_screen(snapshot):
-    """A valid plain screen built from the controls' real positions."""
-    controls = [
+    """A valid screen built from roles and the controls' real positions."""
+    raw_controls = [
         control
         for control in (snapshot.get("controls") or [])
         if isinstance(control, dict)
     ]
-    signs = short_labels(controls)
+    signs = short_labels(raw_controls)
+    controls = _drop_child_text(raw_controls)
+    ignored_ids = _ignored_control_ids(raw_controls)
+    controls = [
+        control for control in controls if control.get("id") not in ignored_ids
+    ]
+    by_id = {
+        control.get("id"): control
+        for control in controls
+        if control.get("id") is not None
+    }
+
+    title = (snapshot.get("window") or {}).get("title")
+    window = window_controls(controls, title)
+    window_ids = {
+        control.get("id")
+        for control in window
+        if control.get("id") is not None
+    }
+    caption_ids = {
+        control.get("id")
+        for control in window
+        if not _is_system_menu(control)
+    }
 
     def make_item(control):
+        control_id = control["id"]
+        if control_id in caption_ids:
+            label = caption_label(control.get("name")) or _label(control)
+        else:
+            label = signs.get(control_id) or _label(control)
         return {
-            "control": control["id"],
-            "label": signs.get(control["id"]) or _label(control),
+            "control": control_id,
+            "label": label,
             "emphasis": "danger" if needs_confirmation(control) else "normal",
         }
 
-    caption = caption_controls(controls)
-    caption_ids = {control.get("id") for control in caption}
+    layout_controls = [
+        control
+        for control in controls
+        if control.get("id") not in window_ids
+    ]
+    regions = _regions(layout_controls)
+    if regions:
+        main_region = list(regions[0])
+        # Merge touching side strips (for example two adjacent tabs).
+        strips = []
+        for region in regions[1:]:
+            rects = [r for r in (_rect_values(c) for c in region) if r]
+            if not rects:
+                continue
+            left = min(r[0] for r in rects)
+            right = max(r[0] + r[2] for r in rects)
+            if strips and left <= strips[-1][1] + 1:
+                strips[-1][0] = min(strips[-1][0], left)
+                strips[-1][1] = max(strips[-1][1], right)
+                strips[-1][2].extend(region)
+            else:
+                strips.append([left, right, list(region)])
+        side_regions = []
+        for left, right, region in strips:
+            # A side panel is a real panel, not a small gap between buttons.
+            if right - left >= 120:
+                side_regions.append(region)
+            else:
+                main_region.extend(region)
+    else:
+        main_region = []
+        side_regions = []
+    main_rows_all, _ = _rows(main_region)
+
+    tab_ids = set()
+    for row in main_rows_all:
+        if any(str(c.get("type") or "") == "TabItem" for c, _ in row):
+            for control, _ in row:
+                if str(control.get("type") or "") in {"TabItem", "Button"}:
+                    tab_ids.add(control.get("id"))
+    tabs = [
+        control
+        for control in layout_controls
+        if control.get("id") in tab_ids
+    ]
+    tabs.sort(key=lambda control: (_xy(control), control.get("id") or ""))
+
+    toolbar_ids = set()
+    for row in main_rows_all:
+        if any(control.get("id") in tab_ids for control, _ in row):
+            continue
+        if _row_is_toolbar(row):
+            toolbar_ids.update(control.get("id") for control, _ in row)
+    toolbar = [
+        control
+        for control in layout_controls
+        if control.get("id") in toolbar_ids
+    ]
+    toolbar.sort(key=lambda control: (_position(control), _xy(control)))
+
+    documents = [
+        control
+        for control in layout_controls
+        if str(control.get("type") or "") == "Document"
+    ]
+    documents.sort(key=_position)
+    document_ids = {control.get("id") for control in documents}
+    document_bottom = max(
+        (
+            rect[1] + rect[3]
+            for control in documents
+            for rect in [_rect_values(control)]
+            if rect is not None
+        ),
+        default=None,
+    )
+
+    status_ids = set()
+    if document_bottom is not None:
+        for control in layout_controls:
+            if str(control.get("type") or "") != "Text":
+                continue
+            rect = _rect_values(control)
+            if rect is not None and rect[1] >= document_bottom - 1:
+                status_ids.add(control.get("id"))
+    status = [
+        control
+        for control in layout_controls
+        if control.get("id") in status_ids
+    ]
+    status_rows, status_loose = _rows(status)
+    status = [
+        control for row in status_rows for control, _ in row
+    ] + [control for control, _ in status_loose]
+
+    def remaining(region_controls, skip_ids):
+        return [
+            control
+            for control in region_controls
+            if control.get("id") not in window_ids
+            and control.get("id") not in skip_ids
+        ]
+
+    main_remaining = remaining(
+        main_region,
+        tab_ids | toolbar_ids | document_ids | status_ids,
+    )
+    main_rows, main_loose = _rows(main_remaining)
+    keypad_rows = _keypad_groups(main_rows)
+    keypad_ids = {
+        control.get("id")
+        for group in keypad_rows
+        for row in group
+        for control, _ in row
+    }
+    body_rows = []
+    for row in main_rows:
+        if row and row[0][0].get("id") in keypad_ids:
+            continue
+        body_rows.append(row)
+    body_loose = [
+        (control, rect)
+        for control, rect in main_loose
+        if control.get("id") not in keypad_ids
+    ]
 
     sections = []
-    for region in _regions(controls):
-        sections.extend(_region_sections(region, make_item, caption_ids))
 
-    if caption:
-        items = [make_item(control) for control in caption]
-        columns = min(MAX_COLUMNS, max(1, len(items)))
-        _append_sections(sections, "Window", "row", columns, items)
+    if window:
+        _append_sections(
+            sections,
+            "",
+            "row",
+            min(MAX_COLUMNS, max(1, len(window))),
+            [make_item(control) for control in window],
+            role="titlebar",
+        )
+
+    if tabs:
+        _append_sections(
+            sections,
+            "",
+            "row",
+            min(MAX_COLUMNS, max(1, len(tabs))),
+            [make_item(control) for control in tabs],
+            role="tabs",
+        )
+
+    if toolbar:
+        _append_sections(
+            sections,
+            "",
+            "row",
+            min(MAX_COLUMNS, max(1, len(toolbar))),
+            [make_item(control) for control in toolbar],
+            role="toolbar",
+        )
+
+    if documents:
+        _append_sections(
+            sections,
+            "",
+            "list",
+            1,
+            [make_item(control) for control in documents],
+            role="document",
+        )
+
+    if status:
+        _append_sections(
+            sections,
+            "",
+            "row",
+            min(MAX_COLUMNS, max(1, len(status))),
+            [make_item(control) for control in status],
+            role="status",
+        )
+
+    for group in keypad_rows:
+        items = [
+            make_item(control)
+            for row in group
+            for control, _ in row
+        ]
+        columns = len(group[0])
+        _append_sections(
+            sections, "", "grid", columns, items, role="keypad"
+        )
+
+    for row in body_rows:
+        items = [make_item(control) for control, _ in row]
+        _append_sections(
+            sections,
+            "",
+            "row",
+            min(MAX_COLUMNS, max(1, len(items))),
+            items,
+            role="body",
+        )
+    for control, _ in body_loose:
+        _append_sections(
+            sections, "", "row", 1, [make_item(control)], role="body"
+        )
+
+    side_sections = []
+    for region in side_regions:
+        side_controls = remaining(region, set())
+        rows, loose = _rows(side_controls)
+        for row in rows:
+            items = [make_item(control) for control, _ in row]
+            _append_sections(
+                side_sections,
+                "",
+                "row",
+                min(MAX_COLUMNS, max(1, len(items))),
+                items,
+                role="side",
+            )
+        for control, _ in loose:
+            _append_sections(
+                side_sections, "", "row", 1, [make_item(control)], role="side"
+            )
+
+    def section_top(section):
+        positions = [
+            _position(by_id[item.get("control")])
+            for item in section.get("items") or []
+            if isinstance(by_id.get(item.get("control")), dict)
+        ]
+        return min(positions) if positions else (float("inf"), float("inf"))
+
+    titlebar = [s for s in sections if s.get("role") == "titlebar"]
+    rest = [s for s in sections if s.get("role") != "titlebar"]
+    rest.sort(key=section_top)
+    side_sections.sort(key=section_top)
+    ordered = titlebar + rest + side_sections
 
     return {
         "snapshot_id": snapshot.get("snapshot_id"),
         "title": (snapshot.get("window") or {}).get("title") or "",
-        "sections": sections,
+        "sections": ordered,
     }
 
 

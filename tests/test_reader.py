@@ -11,6 +11,7 @@ from pocket.reader import (
     PAT_TOGGLE,
     PAT_VALUE,
     ReaderError,
+    ValueChangedError,
     WindowSession,
     read_window,
     session_for,
@@ -18,8 +19,9 @@ from pocket.reader import (
 
 
 class FakePattern:
-    def __init__(self):
+    def __init__(self, current_value=None):
         self.calls = []
+        self.CurrentValue = current_value
 
     def Invoke(self):
         self.calls.append("Invoke")
@@ -32,6 +34,9 @@ class FakePattern:
 
     def Expand(self):
         self.calls.append("Expand")
+
+    def Collapse(self):
+        self.calls.append("Collapse")
 
     def SetValue(self, value):
         self.calls.append(("SetValue", value))
@@ -96,6 +101,7 @@ class FakeElement:
         reader.P_HAS_EXPAND_COLLAPSE,
         reader.P_HAS_VALUE,
         reader.P_VALUE_IS_READ_ONLY,
+        reader.P_SELECTION_ITEM_IS_SELECTED,
     }
 
     def __init__(self, name="", control_type=None, rect=None, children=None, props=None):
@@ -115,6 +121,8 @@ class FakeElement:
             reader.P_HAS_SELECTION_ITEM: not_supported(),
             reader.P_HAS_EXPAND_COLLAPSE: not_supported(),
             reader.P_HAS_VALUE: not_supported(),
+            reader.P_SELECTION_ITEM_IS_SELECTED: not_supported(),
+            reader.P_TOGGLE_STATE: not_supported(),
         }
         if props:
             self.props.update(props)
@@ -280,7 +288,7 @@ def test_parent_ids_and_nested_controls(fake_user32):
     snapshot = read_window(12345, automation=FakeAutomation(make_root([parent])))
     controls = {c["id"]: c for c in snapshot["controls"]}
     assert controls["c1"]["type"] == "TreeItem"
-    assert controls["c1"]["actions"] == ["expand"]
+    assert controls["c1"]["actions"] == ["expand", "collapse"]
     assert controls["c2"]["parent"] == "c1"
     assert controls["c2"]["actions"] == ["select"]
 
@@ -326,6 +334,7 @@ def test_all_pattern_actions(fake_user32):
         "toggle",
         "select",
         "expand",
+        "collapse",
         "set_value",
     ]
 
@@ -384,12 +393,16 @@ def test_act_uses_live_elements(fake_user32):
     session.act(sid, "c2", "toggle")
     session.act(sid, "c3", "select")
     session.act(sid, "c4", "expand")
+    session.act(sid, "c4", "collapse")
     session.act(sid, "c5", "set_value", value="hello")
 
     assert session._elements["c1"].patterns[PAT_INVOKE].calls == ["Invoke"]
     assert session._elements["c2"].patterns[PAT_TOGGLE].calls == ["Toggle"]
     assert session._elements["c3"].patterns[PAT_SELECTION_ITEM].calls == ["Select"]
-    assert session._elements["c4"].patterns[PAT_EXPAND_COLLAPSE].calls == ["Expand"]
+    assert session._elements["c4"].patterns[PAT_EXPAND_COLLAPSE].calls == [
+        "Expand",
+        "Collapse",
+    ]
     assert session._elements["c5"].patterns[PAT_VALUE].calls == [("SetValue", "hello")]
 
 
@@ -665,3 +678,147 @@ def test_read_window_returns_empty_reason_after_waiting(fake_user32):
 def test_read_window_default_wait_is_two_seconds_every_200ms():
     assert reader.EMPTY_WAIT_S == 2.0
     assert reader.EMPTY_RETRY_S == 0.2
+
+
+def test_toggle_state_and_selection_are_optional_control_fields(fake_user32):
+    checked = FakeElement(
+        name="Bold",
+        control_type=50002,
+        rect=FakeRect(0, 0, 40, 40),
+        props={reader.P_HAS_TOGGLE: True, reader.P_TOGGLE_STATE: 1},
+    )
+    unchecked = FakeElement(
+        name="Italic",
+        control_type=50002,
+        rect=FakeRect(0, 50, 40, 90),
+        props={reader.P_HAS_TOGGLE: True, reader.P_TOGGLE_STATE: 0},
+    )
+    selected = FakeElement(
+        name="Arial",
+        control_type=50007,
+        rect=FakeRect(0, 100, 100, 120),
+        props={
+            reader.P_HAS_SELECTION_ITEM: True,
+            reader.P_SELECTION_ITEM_IS_SELECTED: True,
+        },
+    )
+    plain = FakeElement(
+        name="Seven", control_type=50000, rect=FakeRect(0, 150, 40, 190)
+    )
+    snapshot = read_window(
+        12345,
+        automation=FakeAutomation(
+            make_root([checked, unchecked, selected, plain])
+        ),
+    )
+    controls = {c["name"]: c for c in snapshot["controls"]}
+    assert controls["Bold"]["checked"] is True
+    assert controls["Italic"]["checked"] is False
+    assert controls["Arial"]["selected"] is True
+    assert "checked" not in controls["Seven"]
+    assert "selected" not in controls["Seven"]
+    assert "selected" not in controls["Bold"]
+
+
+def test_act_collapses_the_expandable_control(fake_user32):
+    session, snapshot = make_session()
+    session.act(snapshot["snapshot_id"], "c4", "collapse")
+    assert session._elements["c4"].patterns[PAT_EXPAND_COLLAPSE].calls == [
+        "Collapse"
+    ]
+
+
+def test_set_value_re_reads_live_value_and_rejects_a_change(fake_user32):
+    edit = FakeElement(
+        name="Notes",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={reader.P_HAS_VALUE: True, reader.P_VALUE: "old text"},
+    )
+    edit.patterns[PAT_VALUE] = FakePattern()
+    session = WindowSession(12345, automation=FakeAutomation(make_root([edit])))
+    snapshot = session.read()
+    session.live_value = lambda control_id: "changed on the computer"
+
+    with pytest.raises(ValueChangedError, match="changed"):
+        session.act(
+            snapshot["snapshot_id"], "c1", "set_value", value="typed text"
+        )
+    assert edit.patterns[PAT_VALUE].calls == []
+
+
+def test_set_value_ignores_line_break_style_differences(fake_user32):
+    edit = FakeElement(
+        name="Notes",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={reader.P_HAS_VALUE: True, reader.P_VALUE: "line one\r\nline two"},
+    )
+    edit.patterns[PAT_VALUE] = FakePattern()
+    session = WindowSession(12345, automation=FakeAutomation(make_root([edit])))
+    snapshot = session.read()
+    session.live_value = lambda control_id: "line one\nline two"
+
+    session.act(snapshot["snapshot_id"], "c1", "set_value", value="new")
+    assert edit.patterns[PAT_VALUE].calls == [("SetValue", "new")]
+
+
+def test_live_value_reads_the_value_pattern_current_value(fake_user32):
+    edit = FakeElement(
+        name="Notes",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={reader.P_HAS_VALUE: True, reader.P_VALUE: "old"},
+    )
+    edit.patterns[PAT_VALUE] = FakePattern(current_value="live text")
+    session = WindowSession(12345, automation=FakeAutomation(make_root([edit])))
+    snapshot = session.read()
+    assert session.live_value("c1") == "live text"
+    assert snapshot["controls"][0]["value"] == "old"
+
+
+def test_live_value_falls_back_to_current_property(fake_user32):
+    class LiveElement(FakeElement):
+        def GetCurrentPropertyValue(self, prop):
+            if prop == reader.P_VALUE:
+                return "property value"
+            return None
+
+    edit = LiveElement(
+        name="Notes",
+        control_type=50004,
+        rect=FakeRect(0, 0, 200, 30),
+        props={reader.P_HAS_VALUE: True, reader.P_VALUE: "old"},
+    )
+    session = WindowSession(12345, automation=FakeAutomation(make_root([edit])))
+    session.read()
+    assert session.live_value("c1") == "property value"
+
+
+def test_list_windows_skips_cloaked_and_system_windows(monkeypatch):
+    class ListUser32:
+        def IsWindowVisible(self, hwnd):
+            return True
+
+        def EnumWindows(self, callback, lparam):
+            for hwnd in (1, 2, 3, 4, 5, 6):
+                callback(hwnd, lparam)
+            return True
+
+    titles = {
+        1: "Calculator",
+        2: "Cloaked",
+        3: "Program Manager",
+        4: "Windows Input Experience",
+        5: "Pop-upHost",
+        6: "Notepad",
+    }
+    monkeypatch.setattr(reader, "_user32", lambda: ListUser32())
+    monkeypatch.setattr(reader, "_window_title", lambda hwnd: titles[int(hwnd)])
+    monkeypatch.setattr(reader, "_window_pid", lambda hwnd: int(hwnd))
+    monkeypatch.setattr(reader, "_process_name", lambda pid: "app.exe")
+    monkeypatch.setattr(reader, "_is_cloaked", lambda hwnd: int(hwnd) == 2)
+
+    windows = reader.list_windows()
+    assert [window["handle"] for window in windows] == [1, 6]
+    assert [window["title"] for window in windows] == ["Calculator", "Notepad"]

@@ -1,0 +1,1303 @@
+[
+ {
+  "snapshot_id": "sc0c7c07bc0",
+  "window": {
+   "title": "Character Map",
+   "process": "charmap.exe"
+  },
+  "controls": [
+   {
+    "id": "c1",
+    "type": "Text",
+    "name": "Characters to copy :",
+    "enabled": true,
+    "rect": [
+     31,
+     398,
+     112,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c2",
+    "type": "Edit",
+    "name": "Characters to copy :",
+    "enabled": true,
+    "rect": [
+     148,
+     398,
+     154,
+     26
+    ],
+    "actions": [
+     "set_value"
+    ],
+    "value": "!Ċ\r",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c3",
+    "type": "Button",
+    "name": "Select",
+    "enabled": true,
+    "rect": [
+     307,
+     398,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c4",
+    "type": "Button",
+    "name": "Copy",
+    "enabled": true,
+    "rect": [
+     383,
+     398,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c5",
+    "type": "CheckBox",
+    "name": "Advanced view",
+    "enabled": true,
+    "rect": [
+     31,
+     442,
+     179,
+     19
+    ],
+    "actions": [
+     "press",
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c6",
+    "type": "Text",
+    "name": "Selected Character :",
+    "enabled": true,
+    "rect": [
+     31,
+     579,
+     116,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c7",
+    "type": "Text",
+    "name": "U+0021: Exclamation Mark",
+    "enabled": true,
+    "rect": [
+     148,
+     576,
+     189,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c8",
+    "type": "Text",
+    "name": "Font :",
+    "enabled": true,
+    "rect": [
+     31,
+     106,
+     49,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c9",
+    "type": "ComboBox",
+    "name": "Font :",
+    "enabled": true,
+    "rect": [
+     81,
+     104,
+     300,
+     24
+    ],
+    "actions": [
+     "expand",
+     "set_value"
+    ],
+    "value": "Arial",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c10",
+    "type": "Button",
+    "name": "Open",
+    "enabled": true,
+    "rect": [
+     365,
+     105,
+     15,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c11",
+    "type": "Hyperlink",
+    "name": "Help",
+    "enabled": true,
+    "rect": [
+     386,
+     104,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c12",
+    "type": "Button",
+    "name": "Line up",
+    "enabled": true,
+    "rect": [
+     430,
+     143,
+     19,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c13",
+    "type": "Button",
+    "name": "Page down",
+    "enabled": true,
+    "rect": [
+     430,
+     177,
+     19,
+     198
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c14",
+    "type": "Button",
+    "name": "Line down",
+    "enabled": true,
+    "rect": [
+     430,
+     375,
+     19,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c15",
+    "type": "MenuItem",
+    "name": "System",
+    "enabled": true,
+    "rect": [
+     22,
+     71,
+     22,
+     22
+    ],
+    "actions": [
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c16",
+    "type": "Button",
+    "name": "Minimize",
+    "enabled": true,
+    "rect": [
+     322,
+     65,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c17",
+    "type": "Button",
+    "name": "Maximize",
+    "enabled": false,
+    "rect": [
+     370,
+     65,
+     47,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c18",
+    "type": "Button",
+    "name": "Close",
+    "enabled": true,
+    "rect": [
+     418,
+     65,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   }
+  ],
+  "truncated": false,
+  "read_ms": 57
+ },
+ {
+  "snapshot_id": "s931d01cde8",
+  "window": {
+   "title": "Character Map",
+   "process": "charmap.exe"
+  },
+  "controls": [
+   {
+    "id": "c1",
+    "type": "Text",
+    "name": "Characters to copy :",
+    "enabled": true,
+    "rect": [
+     31,
+     398,
+     112,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c2",
+    "type": "Edit",
+    "name": "Characters to copy :",
+    "enabled": true,
+    "rect": [
+     148,
+     398,
+     154,
+     26
+    ],
+    "actions": [
+     "set_value"
+    ],
+    "value": "!Ċ\r",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c3",
+    "type": "Button",
+    "name": "Select",
+    "enabled": true,
+    "rect": [
+     307,
+     398,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c4",
+    "type": "Button",
+    "name": "Copy",
+    "enabled": true,
+    "rect": [
+     383,
+     398,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c5",
+    "type": "CheckBox",
+    "name": "Advanced view",
+    "enabled": true,
+    "rect": [
+     31,
+     442,
+     179,
+     19
+    ],
+    "actions": [
+     "press",
+     "toggle"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c6",
+    "type": "Text",
+    "name": "Selected Character :",
+    "enabled": true,
+    "rect": [
+     31,
+     579,
+     116,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c7",
+    "type": "Text",
+    "name": "U+0021: Exclamation Mark",
+    "enabled": true,
+    "rect": [
+     148,
+     576,
+     189,
+     38
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c8",
+    "type": "Text",
+    "name": "Font :",
+    "enabled": true,
+    "rect": [
+     31,
+     106,
+     49,
+     19
+    ],
+    "actions": [],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c9",
+    "type": "ComboBox",
+    "name": "Font :",
+    "enabled": true,
+    "rect": [
+     81,
+     104,
+     300,
+     24
+    ],
+    "actions": [
+     "expand",
+     "set_value"
+    ],
+    "value": "Arial",
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c10",
+    "type": "Button",
+    "name": "Line up",
+    "enabled": true,
+    "rect": [
+     363,
+     129,
+     14,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c11",
+    "type": "Button",
+    "name": "Page up",
+    "enabled": true,
+    "rect": [
+     363,
+     146,
+     14,
+     7
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c12",
+    "type": "Button",
+    "name": "Page down",
+    "enabled": true,
+    "rect": [
+     363,
+     224,
+     14,
+     464
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c13",
+    "type": "Button",
+    "name": "Line down",
+    "enabled": true,
+    "rect": [
+     363,
+     688,
+     14,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c14",
+    "type": "ListItem",
+    "name": "Arial",
+    "enabled": true,
+    "rect": [
+     82,
+     129,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c15",
+    "type": "ListItem",
+    "name": "Arial Black",
+    "enabled": true,
+    "rect": [
+     82,
+     148,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c16",
+    "type": "ListItem",
+    "name": "Arial Narrow",
+    "enabled": true,
+    "rect": [
+     82,
+     167,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c17",
+    "type": "ListItem",
+    "name": "Arial Rounded MT Bold",
+    "enabled": true,
+    "rect": [
+     82,
+     186,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c18",
+    "type": "ListItem",
+    "name": "Bahnschrift",
+    "enabled": true,
+    "rect": [
+     82,
+     206,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c19",
+    "type": "ListItem",
+    "name": "Bahnschrift Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     225,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c20",
+    "type": "ListItem",
+    "name": "Bahnschrift Light",
+    "enabled": true,
+    "rect": [
+     82,
+     244,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c21",
+    "type": "ListItem",
+    "name": "Bahnschrift Light Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     263,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c22",
+    "type": "ListItem",
+    "name": "Bahnschrift Light SemiCondensed",
+    "enabled": true,
+    "rect": [
+     82,
+     282,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c23",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiBold",
+    "enabled": true,
+    "rect": [
+     82,
+     302,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c24",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiBold Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     321,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c25",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiBold SemiConden",
+    "enabled": true,
+    "rect": [
+     82,
+     340,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c26",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiCondensed",
+    "enabled": true,
+    "rect": [
+     82,
+     359,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c27",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiLight",
+    "enabled": true,
+    "rect": [
+     82,
+     378,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c28",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiLight Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     398,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c29",
+    "type": "ListItem",
+    "name": "Bahnschrift SemiLight SemiConde",
+    "enabled": true,
+    "rect": [
+     82,
+     417,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c30",
+    "type": "ListItem",
+    "name": "Baskerville Old Face",
+    "enabled": true,
+    "rect": [
+     82,
+     436,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c31",
+    "type": "ListItem",
+    "name": "Bauhaus 93",
+    "enabled": true,
+    "rect": [
+     82,
+     455,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c32",
+    "type": "ListItem",
+    "name": "Bell MT",
+    "enabled": true,
+    "rect": [
+     82,
+     474,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c33",
+    "type": "ListItem",
+    "name": "Berlin Sans FB",
+    "enabled": true,
+    "rect": [
+     82,
+     494,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c34",
+    "type": "ListItem",
+    "name": "Berlin Sans FB Demi",
+    "enabled": true,
+    "rect": [
+     82,
+     513,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c35",
+    "type": "ListItem",
+    "name": "Bernard MT Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     532,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c36",
+    "type": "ListItem",
+    "name": "Blackadder ITC",
+    "enabled": true,
+    "rect": [
+     82,
+     551,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c37",
+    "type": "ListItem",
+    "name": "Bodoni MT",
+    "enabled": true,
+    "rect": [
+     82,
+     570,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c38",
+    "type": "ListItem",
+    "name": "Bodoni MT Black",
+    "enabled": true,
+    "rect": [
+     82,
+     590,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c39",
+    "type": "ListItem",
+    "name": "Bodoni MT Condensed",
+    "enabled": true,
+    "rect": [
+     82,
+     609,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c40",
+    "type": "ListItem",
+    "name": "Bodoni MT Poster Compressed",
+    "enabled": true,
+    "rect": [
+     82,
+     628,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c41",
+    "type": "ListItem",
+    "name": "Book Antiqua",
+    "enabled": true,
+    "rect": [
+     82,
+     647,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c42",
+    "type": "ListItem",
+    "name": "Bookman Old Style",
+    "enabled": true,
+    "rect": [
+     82,
+     666,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c43",
+    "type": "ListItem",
+    "name": "Bookshelf Symbol 7",
+    "enabled": true,
+    "rect": [
+     82,
+     686,
+     282,
+     19
+    ],
+    "actions": [
+     "press",
+     "select"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c44",
+    "type": "Button",
+    "name": "Close",
+    "enabled": true,
+    "rect": [
+     365,
+     105,
+     15,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": "c9",
+    "sensitive": false
+   },
+   {
+    "id": "c45",
+    "type": "Hyperlink",
+    "name": "Help",
+    "enabled": true,
+    "rect": [
+     386,
+     104,
+     70,
+     22
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c46",
+    "type": "Button",
+    "name": "Line up",
+    "enabled": true,
+    "rect": [
+     430,
+     143,
+     19,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c47",
+    "type": "Button",
+    "name": "Page down",
+    "enabled": true,
+    "rect": [
+     430,
+     177,
+     19,
+     198
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c48",
+    "type": "Button",
+    "name": "Line down",
+    "enabled": true,
+    "rect": [
+     430,
+     375,
+     19,
+     17
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c49",
+    "type": "MenuItem",
+    "name": "System",
+    "enabled": true,
+    "rect": [
+     22,
+     71,
+     22,
+     22
+    ],
+    "actions": [
+     "press",
+     "expand"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c50",
+    "type": "Button",
+    "name": "Minimize",
+    "enabled": true,
+    "rect": [
+     322,
+     65,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c51",
+    "type": "Button",
+    "name": "Maximize",
+    "enabled": false,
+    "rect": [
+     370,
+     65,
+     47,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   },
+   {
+    "id": "c52",
+    "type": "Button",
+    "name": "Close",
+    "enabled": true,
+    "rect": [
+     418,
+     65,
+     48,
+     30
+    ],
+    "actions": [
+     "press"
+    ],
+    "value": null,
+    "parent": null,
+    "sensitive": false
+   }
+  ],
+  "truncated": false,
+  "read_ms": 93
+ }
+]

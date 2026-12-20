@@ -8,407 +8,340 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #ffffff;
-    --fg: #111111;
-    --muted: #555555;
-    --line: #cfcfcf;
-    --button: #f4f4f4;
-    --button-fg: #111111;
-    --primary: #0b57d0;
-    --primary-fg: #ffffff;
-    --danger: #b3261e;
-    --danger-fg: #ffffff;
+    --accent: #0067c0;
+    --accent-fg: #ffffff;
+    --win: #f3f3f3;
+    --control: #fbfbfb;
+    --digit: #ffffff;
+    --fg: #000000;
+    --muted: #5d5d5d;
+    --line: #d0d0d0;
     --field: #ffffff;
+    --danger: #c42b1c;
+    --danger-fg: #ffffff;
+  }
+  html[data-theme="dark"] {
+    --win: #202020;
+    --control: #323232;
+    --digit: #3b3b3b;
+    --fg: #ffffff;
+    --muted: #a0a0a0;
+    --line: #454545;
+    --field: #282828; --danger: #ff99a4;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121212;
-      --fg: #f2f2f2;
-      --muted: #b8b8b8;
-      --line: #3c3c3c;
-      --button: #242424;
-      --button-fg: #f2f2f2;
-      --primary: #0b57d0;
-      --primary-fg: #ffffff;
-      --danger: #b3261e;
-      --danger-fg: #ffffff;
-      --field: #1c1c1c;
+    html:not([data-theme="light"]) {
+      --win: #202020;
+      --control: #323232;
+      --digit: #3b3b3b;
+      --fg: #ffffff;
+      --muted: #a0a0a0;
+      --line: #454545;
+      --field: #282828; --danger: #ff99a4;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
   body {
-    background: var(--bg);
+    background: #000000;
     color: var(--fg);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 16px;
-    line-height: 1.4;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.35;
+    -webkit-text-size-adjust: 100%;
   }
-  main {
-    width: 100%;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 12px;
+  main { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 8px 16px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; min-height: 44px; margin: 0 -8px 6px; padding: 0 4px;
   }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
+  .topbar button {
+    min-height: 44px; min-width: 44px; padding: 6px 10px; border: 0;
+    border-radius: 4px; background: transparent; color: #ffffff; font: inherit;
   }
-  h1 { font-size: 1.35rem; margin: 0; }
-  h2 { font-size: 1.15rem; margin: 14px 0 8px; }
-  h3 { font-size: 1rem; margin: 14px 0 8px; color: var(--muted); }
-  p { margin: 0 0 10px; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  h2 { font-size: 1.1rem; margin: 10px 0 8px; }
+  h3 { font-size: .95rem; color: var(--muted); margin: 8px 0 4px; }
+  p { margin: 0 0 8px; }
   button {
-    min-height: 48px;
-    min-width: 48px;
-    padding: 10px 14px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--button);
-    color: var(--button-fg);
-    font: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
+    min-height: 44px; min-width: 44px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--control); color: var(--fg); font: inherit;
+    cursor: pointer; touch-action: manipulation;
+    overflow-wrap: normal; word-break: normal;
   }
-  button:disabled { opacity: 0.5; cursor: default; }
-  button.primary {
-    background: var(--primary);
-    color: var(--primary-fg);
-    border-color: var(--primary);
+  button:disabled { opacity: .45; cursor: default; }
+  button.accent, button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button.danger { background: var(--control); border-color: var(--danger); color: var(--danger); }
+  input, textarea {
+    width: 100%; min-height: 44px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--field); color: var(--fg); font: inherit;
   }
-  button.danger {
-    background: #ffffff;
-    color: #b3261e;
-    border-color: #b3261e;
-  }
-  input {
-    min-height: 48px;
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--field);
-    color: var(--fg);
-    font: inherit;
-  }
-  label { display: block; margin-bottom: 6px; }
-  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  textarea { resize: vertical; white-space: pre-wrap; }
+  label { display: block; margin-bottom: 4px; }
+  .card, .window { border: 1px solid var(--line); border-radius: 8px; background: var(--win); overflow: hidden; }
+  .window { margin-top: 2px; }
   .message {
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--danger);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin: 0 0 12px;
-    background: var(--bg);
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
+    margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line);
+    border-left: 4px solid var(--danger); border-radius: 8px;
+    background: var(--win); color: var(--fg);
   }
-  .message.info { border-left-color: var(--primary); }
-  .notice {
-    color: var(--muted);
-    font-size: 0.92rem;
-    margin: 4px 0 10px;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  .small-note {
-    color: var(--muted);
-    font-size: 0.78rem;
-    margin: 2px 0 6px;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
+  .message.info { border-left-color: var(--accent); }
+  .message button { min-height: 44px; padding: 5px 10px; margin-left: 6px; }
+  .notice, .small-note { color: var(--muted); font-size: .88rem; }
   .list { display: flex; flex-direction: column; gap: 8px; }
   .window-button {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    text-align: left;
+    width: 100%; display: flex; flex-direction: column; align-items: flex-start;
+    gap: 2px; text-align: left;
   }
-  .window-title {
-    font-weight: 600;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
+  .section { margin: 0; }
+  .titlebar {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    min-height: 44px; padding: 2px 2px 2px 4px; border-bottom: 1px solid var(--line);
   }
-  .window-process { color: var(--muted); font-size: 0.88rem; }
-  .grid { display: grid; gap: 8px; align-items: stretch; }
-  .grid > * { min-width: 0; height: 100%; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row > * { flex: 1 1 120px; min-width: 0; height: auto; }
-  .list-layout { display: flex; flex-direction: column; gap: 8px; }
-  .item-actions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .item-actions button { width: 100%; flex: 1 1 auto; }
-  .text-control {
-    padding: 8px 2px;
-    font-size: 1.05rem;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
+  .titlebar-left { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .titlebar-title {
+    flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; font-size: .92rem; padding-left: 4px;
   }
-  .display-bar {
-    margin: 0 -12px 8px;
-    padding: 10px 14px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    font-size: 2rem;
-    font-weight: 600;
-    line-height: 1.2;
-    text-align: right;
-    white-space: nowrap;
-    max-width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
+  .titlebar-right { display: flex; align-items: center; }
+  .icon-button {
+    width: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; font-size: 16px; line-height: 1;
   }
-  .edit-row {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
+  .tabs, .toolbar, .status-line {
+    display: flex; align-items: center; min-width: 0; max-width: 100%;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   }
-  .edit-row button { width: 100%; }
-  .section { margin-bottom: 8px; }
+  .tabs::-webkit-scrollbar, .toolbar::-webkit-scrollbar, .status-line::-webkit-scrollbar { display: none; }
+  .tabs { gap: 2px; padding: 3px; border-bottom: 1px solid var(--line); }
+  .tab {
+    flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; border: 1px solid transparent; background: transparent;
+  }
+  .tab.selected { background: var(--control); border-color: var(--accent); color: var(--fg); }
+  .toolbar { gap: 4px; padding: 3px; border-bottom: 1px solid var(--line); }
+  .toolbar button { flex: 0 0 auto; min-height: 44px; border-color: transparent; background: transparent; }
+  .styled-bold { font-weight: 700; }
+  .styled-italic { font-style: italic; }
+  .styled-strike { text-decoration: line-through; }
+  .document-wrap { padding: 8px; }
+  .document-wrap textarea { height: 45vh; min-height: 220px; font-family: Consolas, "Cascadia Mono", monospace; }
+  .document-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .status-wrap { padding: 5px 8px; border-top: 1px solid var(--line); }
+  .status-line { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .calculator { padding: 8px 10px 4px; border-bottom: 1px solid var(--line); }
+  .expression {
+    min-height: 18px; margin: 0 0 2px; color: var(--muted); font-size: .82rem;
+    text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .display {
+    margin: 0; color: var(--fg); font-size: 34px; font-weight: 600;
+    text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .keypad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 8px; }
+  .keypad button { min-height: 52px; padding: 4px; border-radius: 4px; font-size: 17px; }
+  .keypad .digit { background: var(--digit); }
+  .keypad .equals { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .body-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px; border-bottom: 1px solid var(--line);
+  }
+  .body-row > * { flex: 0 1 auto; min-width: 0; }
+  .body-row .field { flex: 1 1 160px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field-set { align-self: stretch; }
+  .text-control { padding: 4px 2px; color: var(--fg); white-space: pre-wrap; overflow-wrap: normal; word-break: normal; }
+  .check-mark { font-weight: 700; margin-right: 6px; }
+  .side { margin: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--control); }
+  .side summary { min-height: 44px; padding: 10px 12px; cursor: pointer; font-weight: 600; }
+  .side-body { padding: 0 8px 8px; }
+  .choices { padding: 8px; }
+  .list-layout { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+  .grid { display: grid; gap: 2px; padding: 8px; }
+  .combo-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; }
+  .combo-value { color: var(--muted); font-size: .88rem; }
   .overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(0, 0, 0, 0.55);
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center;
+    justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55);
   }
-  .dialog {
-    width: 100%;
-    max-width: 420px;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--bg);
-    color: var(--fg);
-  }
-  .dialog p {
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  .dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
-  }
-  .layout-details { margin: 4px 0 12px; color: var(--muted); font-size: 0.85rem; }
-  .layout-details summary { cursor: pointer; }
-  .layout-details p {
-    margin: 6px 0 0;
-    hyphens: manual;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
+  .dialog { width: 100%; max-width: 420px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--win); color: var(--fg); }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 </style>
 </head>
 <body>
 <main id="app">
-  <header>
-    <h1>Pocket</h1>
-    <div id="top-actions" class="top-actions"></div>
+  <header id="pocket-bar" class="topbar">
+    <button id="back-button" type="button">‹ Windows</button>
+    <button id="refresh-button" type="button">↻ Refresh</button>
   </header>
   <div id="message" class="message" role="status" hidden></div>
-
-  <section id="pair-view" hidden>
+  <section id="pair-view" class="card" hidden>
     <h2>Pair your phone</h2>
     <p>Type the 6-digit code shown in the Pocket window on your computer.</p>
     <label for="pair-code">Pairing code</label>
     <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
-    <div style="height: 10px"></div>
-    <button id="pair-button" class="primary" type="button">Pair</button>
+    <div style="height:10px"></div>
+    <button id="pair-button" class="accent" type="button">Pair</button>
   </section>
-
-  <section id="windows-view" hidden>
+  <section id="windows-view" class="card" hidden>
     <h2>Choose a window</h2>
     <div id="windows-list" class="list"></div>
   </section>
-
   <section id="screen-view" hidden>
     <div id="screen-meta"></div>
-    <div id="screen-display" class="display-bar" hidden></div>
-    <div id="screen-sections"></div>
+    <div id="screen-window" class="window">
+      <div id="screen-sections"></div>
+    </div>
     <div id="screen-footer"></div>
   </section>
 </main>
-
 <div id="confirm-overlay" class="overlay" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <h2 id="confirm-title">Confirm</h2>
     <p id="confirm-text"></p>
     <div class="dialog-actions">
       <button id="confirm-cancel" type="button">Cancel</button>
-      <button id="confirm-ok" type="button" class="danger">Press it</button>
+      <button id="confirm-ok" class="danger" type="button">Press it</button>
     </div>
   </div>
 </div>
-
 <script>
 (function () {
   "use strict";
-
   var ACTION_NAMES = {
-    press: "Press",
-    toggle: "Toggle",
-    select: "Select",
-    expand: "Expand",
-    set_value: "Set value"
+    press: "Press", toggle: "Toggle", select: "Select",
+    expand: "Expand", collapse: "Collapse", set_value: "Set value"
   };
-
-  var state = {
-    handle: null,
-    screen: null,
-    snapshot: null,
-    busy: false,
-    displayId: null
-  };
-
+  var CAPTION_ICONS = { minimize: "─", maximize: "▢", restore: "❐", close: "✕" };
+  var DIGITS = /^([0-9.]|\u00b1)$/;
+  var state = { handle: null, screen: null, snapshot: null, busy: false, displayId: null };
   var confirmCallback = null;
 
-  function $(id) {
-    return document.getElementById(id);
-  }
-
+  function $(id) { return document.getElementById(id); }
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   }
-
-  function actionName(action) {
-    return ACTION_NAMES[action] || action;
+  function actionName(action) { return ACTION_NAMES[action] || action; }
+  function normalizeBreaks(text) {
+    if (text === null || text === undefined) return "";
+    return String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   }
-
+  function primaryAction(control) {
+    var actions = Array.isArray(control.actions) ? control.actions : [];
+    if (actions.indexOf("toggle") !== -1) return "toggle";
+    if (actions.indexOf("expand") !== -1) return "expand";
+    if (actions.indexOf("select") !== -1) return "select";
+    if (actions.indexOf("press") !== -1) return "press";
+    if (actions.indexOf("collapse") !== -1) return "collapse";
+    return null;
+  }
+  function sameTitle(control, title) {
+    if (!control || control.type !== "Text") return false;
+    var name = String(control.name || "").trim().toLowerCase();
+    var wanted = String(title || "").trim().toLowerCase();
+    return Boolean(name) && name === wanted;
+  }
+  function fitDisplay(node) {
+    if (!node || node.hidden) return;
+    var size = 34;
+    node.style.fontSize = size + "px";
+    while (size > 14 && node.scrollWidth > node.clientWidth + 1) {
+      size -= 1;
+      node.style.fontSize = size + "px";
+    }
+  }
+  function fitGrids() { /* fixed grids never widen the page */ }
+  function contrastText(hex) {
+    var match = /^#([0-9a-f]{6})$/i.exec(String(hex || ""));
+    if (!match) return "#ffffff";
+    var raw = match[1];
+    var r = parseInt(raw.slice(0, 2), 16) / 255;
+    var g = parseInt(raw.slice(2, 4), 16) / 255;
+    var b = parseInt(raw.slice(4, 6), 16) / 255;
+    function channel(value) {
+      return value <= .03928 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4);
+    }
+    var luminance = .2126 * channel(r) + .7152 * channel(g) + .0722 * channel(b);
+    // Black text wins on light accents, white text on dark accents.
+    return luminance > .179 ? "#000000" : "#ffffff";
+  }
+  function applyTheme(theme) {
+    if (!theme) return;
+    document.documentElement.dataset.theme = theme.dark ? "dark" : "light";
+    var accent = /^#[0-9a-f]{6}$/i.test(theme.accent || "") ? theme.accent : "#0067c0";
+    document.documentElement.style.setProperty("--accent", accent);
+    document.documentElement.style.setProperty("--accent-fg", contrastText(accent));
+  }
   function showMessage(text, kind) {
     var box = $("message");
     box.textContent = text;
     box.className = kind === "info" ? "message info" : "message";
     box.hidden = false;
   }
-
-  function clearMessage() {
+  function showChanged() {
     var box = $("message");
-    box.textContent = "";
-    box.hidden = true;
-  }
-
-  function setTopActions(actions) {
-    var box = $("top-actions");
     box.replaceChildren();
-    for (var i = 0; i < actions.length; i += 1) {
-      (function (item) {
-        var button = el("button", "", item.label);
-        button.type = "button";
-        button.addEventListener("click", item.onClick);
-        box.appendChild(button);
-      })(actions[i]);
-    }
+    box.className = "message";
+    box.appendChild(el("span", "", "It changed on the computer. "));
+    var refresh = el("button", "", "Refresh");
+    refresh.type = "button";
+    refresh.addEventListener("click", function () {
+      if (state.handle !== null) loadScreen(state.handle);
+    });
+    box.appendChild(refresh);
+    box.hidden = false;
   }
-
+  function clearMessage() { $("message").textContent = ""; $("message").hidden = true; }
   function showView(id) {
     var views = document.querySelectorAll("main > section");
-    for (var i = 0; i < views.length; i += 1) {
-      views[i].hidden = views[i].id !== id;
-    }
+    for (var i = 0; i < views.length; i += 1) views[i].hidden = views[i].id !== id;
   }
 
   async function api(path, options) {
     var opts = options || {};
-    var fetchOptions = {
-      method: opts.method || "GET",
-      credentials: "same-origin",
-      headers: {}
-    };
+    var fetchOptions = { method: opts.method || "GET", credentials: "same-origin", headers: {} };
     if (opts.body !== undefined) {
       fetchOptions.headers["Content-Type"] = "application/json";
       fetchOptions.body = JSON.stringify(opts.body);
     }
     var response;
-    try {
-      response = await fetch(path, fetchOptions);
-    } catch (err) {
-      return {
-        ok: false,
-        status: 0,
-        data: { error: "network", message: "Cannot reach Pocket on the computer." }
-      };
+    try { response = await fetch(path, fetchOptions); }
+    catch (err) {
+      return { ok: false, status: 0, data: { error: "network", message: "Cannot reach Pocket on the computer." } };
     }
     var data = {};
-    try {
-      data = await response.json();
-    } catch (err) {
-      data = {};
-    }
+    try { data = await response.json(); } catch (err) { data = {}; }
     return { ok: response.ok, status: response.status, data: data || {} };
   }
 
-  // Pairing ---------------------------------------------------------------
-
   function showPair(message) {
-    state.handle = null;
-    state.screen = null;
-    state.snapshot = null;
+    state.handle = null; state.screen = null; state.snapshot = null; state.displayId = null;
     showView("pair-view");
-    setTopActions([]);
-    if (message) showMessage(message, "info");
-    else clearMessage();
+    if (message) showMessage(message, "info"); else clearMessage();
     $("pair-code").focus();
   }
-
   async function pair() {
     if (state.busy) return;
     var input = $("pair-code");
     var code = input.value.replace(/\D/g, "").slice(0, 6);
     input.value = code;
-    if (code.length !== 6) {
-      showMessage("Enter the 6-digit code shown in the Pocket window.", "info");
-      return;
-    }
-    clearMessage();
-    state.busy = true;
-    var button = $("pair-button");
-    button.disabled = true;
+    if (code.length !== 6) { showMessage("Enter the 6-digit code shown in the Pocket window.", "info"); return; }
+    clearMessage(); state.busy = true; $("pair-button").disabled = true;
     var res = await api("/api/pair", { method: "POST", body: { code: code } });
-    state.busy = false;
-    button.disabled = false;
+    state.busy = false; $("pair-button").disabled = false;
     if (!res.ok) {
-      showMessage(
-        (res.data && res.data.message) || "Could not pair. Check the code and try again.",
-        "info"
-      );
+      showMessage((res.data && res.data.message) || "Could not pair. Check the code and try again.", "info");
       return;
     }
     input.value = "";
     await loadWindows();
   }
-
-  // Window list -----------------------------------------------------------
-
   function renderWindows(windows) {
     var list = $("windows-list");
     list.replaceChildren();
@@ -416,70 +349,42 @@
       list.appendChild(el("p", "notice", "No open windows with titles were found."));
       return;
     }
-    for (var i = 0; i < windows.length; i += 1) {
-      (function (win) {
-        var button = el("button", "window-button");
-        button.type = "button";
-        button.appendChild(el("span", "window-title", win.title || "(no title)"));
-        if (win.process) {
-          button.appendChild(el("span", "window-process", win.process));
-        }
-        button.addEventListener("click", function () {
-          loadScreen(win.handle);
-        });
-        list.appendChild(button);
-      })(windows[i]);
-    }
+    windows.forEach(function (win) {
+      var button = el("button", "window-button");
+      button.type = "button";
+      button.appendChild(el("span", "window-title", win.title || "(no title)"));
+      if (win.process) button.appendChild(el("span", "notice", win.process));
+      button.addEventListener("click", function () { loadScreen(win.handle); });
+      list.appendChild(button);
+    });
   }
-
   async function loadWindows(message) {
-    state.handle = null;
+    state.handle = null; state.displayId = null;
     showView("windows-view");
-    setTopActions([{ label: "Refresh", onClick: function () { loadWindows(); } }]);
-    if (message) showMessage(message, "info");
-    else clearMessage();
+    if (message) showMessage(message, "info"); else clearMessage();
     var list = $("windows-list");
     list.replaceChildren(el("p", "notice", "Loading windows..."));
     var res = await api("/api/windows");
-    if (res.status === 401) {
-      showPair("Pair with the code shown in the Pocket window on your computer.");
-      return;
-    }
+    if (res.status === 401) { showPair("Pair with the code shown in the Pocket window."); return; }
     if (!res.ok) {
-      list.replaceChildren(
-        el("p", "notice", (res.data && res.data.message) || "Could not list windows.")
-      );
+      list.replaceChildren(el("p", "notice", (res.data && res.data.message) || "Could not list windows."));
       return;
     }
     renderWindows(Array.isArray(res.data.windows) ? res.data.windows : []);
   }
 
-  // Screen ----------------------------------------------------------------
-
   async function loadScreen(handle) {
     if (state.busy) return;
-    if (state.handle !== handle) {
-      state.displayId = null;
-    }
-    state.handle = handle;
-    clearMessage();
-    state.busy = true;
+    state.handle = handle; clearMessage(); state.busy = true;
     var res = await api("/api/screen?handle=" + encodeURIComponent(String(handle)));
     state.busy = false;
-    if (res.status === 401) {
-      showPair("Pair with the code shown in the Pocket window on your computer.");
-      return;
-    }
+    if (res.status === 401) { showPair("Pair with the code shown in the Pocket window."); return; }
     if (res.status === 410 && res.data && res.data.error === "window is gone") {
       await loadWindows("The window is gone. Choose another window.");
       return;
     }
     if (!res.ok) {
       showView("screen-view");
-      setTopActions([
-        { label: "Windows", onClick: function () { loadWindows(); } },
-        { label: "Try again", onClick: function () { loadScreen(handle); } }
-      ]);
       $("screen-meta").replaceChildren(
         el("h2", "", "Could not open this window"),
         el("p", "notice", (res.data && res.data.message) || "Could not read this window.")
@@ -487,167 +392,247 @@
       $("screen-sections").replaceChildren();
       return;
     }
+    applyTheme(res.data.theme);
     state.screen = res.data.screen;
     state.snapshot = res.data.snapshot;
     state.displayId = res.data.display_control || null;
     renderScreen();
   }
 
-  function sameTitle(control, title) {
-    if (!control || control.type !== "Text") return false;
-    var name = String(control.name || "").trim().toLowerCase();
-    var wanted = String(title || "").trim().toLowerCase();
-    return Boolean(name) && name === wanted;
-  }
-
-  function fitDisplay(node) {
-    if (!node || node.hidden) return;
-    var size = 32;
-    node.style.fontSize = size + "px";
-    while (size > 10 && node.scrollWidth > node.clientWidth + 1) {
-      size -= 1;
-      node.style.fontSize = size + "px";
-    }
-  }
-
-  function nodeOverflows(node) {
-    if (!node) return false;
-    if (node.scrollWidth > node.clientWidth + 1) return true;
-    if (!node.querySelectorAll) return false;
-    var inner = node.querySelectorAll("button, input, label, .text-control, .edit-row");
-    for (var i = 0; i < inner.length; i += 1) {
-      if (inner[i].scrollWidth > inner[i].clientWidth + 1) return true;
-    }
-    return false;
-  }
-
-  function gridFits(wrap) {
-    var children = wrap.children;
-    for (var i = 0; i < children.length; i += 1) {
-      if (nodeOverflows(children[i])) return false;
-    }
-    return true;
-  }
-
-  function fitGrid(wrap) {
-    var max = Number(wrap.getAttribute("data-columns"));
-    if (!Number.isFinite(max) || max < 1) max = 1;
-    var columns = Math.max(1, Math.min(5, Math.floor(max)));
-    wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
-    while (columns > 1 && !gridFits(wrap)) {
-      columns -= 1;
-      wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
-    }
-  }
-
-  function fitGrids() {
-    var grids = document.querySelectorAll("#screen-sections .grid");
-    for (var i = 0; i < grids.length; i += 1) fitGrid(grids[i]);
-  }
-
-  function renderScreen() {
-    var screen = state.screen || {};
-    var snapshot = state.snapshot || {};
-    var title = screen.title || (snapshot.window && snapshot.window.title) || "Window";
-    document.title = "Pocket - " + title;
-
-    showView("screen-view");
-    setTopActions([
-      { label: "Windows", onClick: function () { loadWindows(); } },
-      { label: "Refresh", onClick: function () {
-        if (state.handle !== null) loadScreen(state.handle);
-      } }
-    ]);
-
-    var meta = $("screen-meta");
-    meta.replaceChildren(el("h2", "", title));
-    if (snapshot.truncated) {
-      meta.appendChild(el("p", "notice", "Only the first controls are shown."));
-    }
-    if (snapshot.empty_reason) {
-      meta.appendChild(el("p", "notice", snapshot.empty_reason));
-    }
-
+  function displayWithoutWords(name) { return String(name || "").replace(/^Display is\s*/i, ""); }
+  function expressionWithoutWords(name) { return String(name || "").replace(/^Expression is\s*/i, ""); }
+  function controlsMap(snapshot) {
     var controls = {};
-    var snapshotControls = Array.isArray(snapshot.controls) ? snapshot.controls : [];
-    for (var i = 0; i < snapshotControls.length; i += 1) {
-      controls[snapshotControls[i].id] = snapshotControls[i];
+    (Array.isArray(snapshot.controls) ? snapshot.controls : []).forEach(function (control) {
+      controls[control.id] = control;
+    });
+    return controls;
+  }
+  function renderCalculator(controls, displayControl) {
+    if (!displayControl || displayControl.type !== "Text") return null;
+    var wrap = el("div", "calculator");
+    var expression = null;
+    Object.keys(controls).forEach(function (id) {
+      var control = controls[id];
+      if (control && control.type === "Text" &&
+          /^Expression is\s/i.test(String(control.name || ""))) expression = control;
+    });
+    if (expression) {
+      var expressionNode = el("p", "expression", expressionWithoutWords(expression.name));
+      expressionNode.setAttribute("aria-label", expression.name);
+      wrap.appendChild(expressionNode);
     }
+    var display = el("p", "display", displayWithoutWords(displayControl.name));
+    display.setAttribute("aria-label", displayControl.name || "Display");
+    wrap.appendChild(display);
+    return wrap;
+  }
+  function sectionNode(role) {
+    var node = el("section", "section");
+    node.setAttribute("data-role", role);
+    return node;
+  }
+  function itemsOf(section) { return Array.isArray(section.items) ? section.items : []; }
 
-    var displayControl = state.displayId ? controls[state.displayId] : null;
-    if (!displayControl || displayControl.type !== "Text") displayControl = null;
-    var displayNode = $("screen-display");
-    if (displayControl) {
-      displayNode.textContent = displayControl.name || displayControl.value || "";
-      displayNode.hidden = false;
-      fitDisplay(displayNode);
-    } else {
-      displayNode.textContent = "";
-      displayNode.hidden = true;
-      displayNode.style.fontSize = "";
-    }
+  function renderTitlebar(section, controls, title) {
+    var node = sectionNode("titlebar");
+    node.className = "section titlebar";
+    var left = el("div", "titlebar-left");
+    var right = el("div", "titlebar-right");
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      var name = String(control.name || item.label || "Control");
+      var normalized = name.trim().toLowerCase().split(" ")[0];
+      var button = el("button", "icon-button", CAPTION_ICONS[normalized] || "⋮");
+      button.type = "button";
+      button.setAttribute("aria-label", name);
+      if (!control.enabled) button.disabled = true;
+      var action = item.action || primaryAction(control);
+      if (action) button.addEventListener("click", function () {
+        sendAct(control.id, action, null, false, button);
+      });
+      if (normalized === "system") left.appendChild(button); else right.appendChild(button);
+    });
+    left.appendChild(el("div", "titlebar-title", title));
+    node.appendChild(left); node.appendChild(right);
+    return node;
+  }
 
-    var container = $("screen-sections");
-    container.replaceChildren();
-    var sections = Array.isArray(screen.sections) ? screen.sections : [];
-    if (!sections.length && !snapshot.empty_reason) {
-      container.appendChild(el("p", "notice", "This screen has no controls."));
-    }
-    for (var s = 0; s < sections.length; s += 1) {
-      var section = sections[s];
-      var sectionNode = el("section", "section");
-      if (section.heading) {
-        sectionNode.appendChild(el("h3", "", section.heading));
-      }
-      var layout = section.layout === "grid" ? "grid"
-        : (section.layout === "row" ? "row" : "list-layout");
-      var wrap = el("div", layout);
-      if (layout === "grid") {
-        var columns = Number(section.columns);
-        if (!Number.isFinite(columns)) columns = 1;
-        columns = Math.max(1, Math.min(5, Math.floor(columns)));
-        wrap.setAttribute("data-columns", String(columns));
-        wrap.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
-      }
-      var items = Array.isArray(section.items) ? section.items : [];
-      var rendered = 0;
-      for (var j = 0; j < items.length; j += 1) {
-        var item = items[j];
-        var control = controls[item.control];
-        if (!control) continue;
-        if (displayControl && control.id === displayControl.id) continue;
-        if (sameTitle(control, title)) continue;
-        wrap.appendChild(renderItem(item, control));
-        rendered += 1;
-      }
-      if (rendered > 0) {
-        sectionNode.appendChild(wrap);
-        container.appendChild(sectionNode);
-      }
-    }
+  function renderTabs(section, controls) {
+    var node = sectionNode("tabs");
+    var strip = el("div", "tabs");
+    var selected = null;
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      var label = item.label || control.name || "Tab";
+      var icon = null;
+      if (/^close tab$/i.test(String(control.name || ""))) icon = "×";
+      if (/^add new tab$/i.test(String(control.name || ""))) icon = "+";
+      var button = el("button", "tab" + (control.selected ? " selected" : ""), icon || label);
+      button.type = "button";
+      button.setAttribute("aria-label", control.name || label);
+      if (!control.enabled) button.disabled = true;
+      var action = item.action || primaryAction(control);
+      if (action) button.addEventListener("click", function () {
+        sendAct(control.id, action, null, false, button);
+      });
+      if (control.selected) selected = button;
+      strip.appendChild(button);
+    });
+    node.appendChild(strip);
+    return node;
+  }
 
-    fitGrids();
+  function toolbarLabel(label) {
+    if (/^bold$/i.test(label)) return { text: "B", className: "styled-bold" };
+    if (/^italic$/i.test(label)) return { text: "I", className: "styled-italic" };
+    if (/^strikethrough$/i.test(label)) return { text: "S", className: "styled-strike" };
+    return { text: label, className: "" };
+  }
+  function renderToolbar(section, controls) {
+    var node = sectionNode("toolbar");
+    var strip = el("div", "toolbar");
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      var styled = toolbarLabel(item.label || control.name || "");
+      var button = el("button", styled.className, styled.text);
+      button.type = "button";
+      button.setAttribute("aria-label", control.name || item.label);
+      if (!control.enabled) button.disabled = true;
+      var action = item.action || primaryAction(control);
+      if (action) button.addEventListener("click", function () {
+        sendAct(control.id, action, null, false, button);
+      });
+      strip.appendChild(button);
+    });
+    node.appendChild(strip);
+    return node;
+  }
 
-    var footer = $("screen-footer");
-    footer.replaceChildren();
-    var technicalLine;
-    if (screen.source === "ai") {
-      var writeMs = Number(screen.write_ms);
-      if (Number.isFinite(writeMs) && writeMs >= 0) {
-        technicalLine = "Arranged by AI in " + Math.round(writeMs) + " ms";
-      } else {
-        technicalLine = "Arranged by AI";
+  function renderDocument(section, controls) {
+    var node = sectionNode("document");
+    var wrap = el("div", "document-wrap");
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      var area = el("textarea", "document-text");
+      area.value = normalizeBreaks(control.value);
+      area.setAttribute("aria-label", control.name || item.label || "Document");
+      if (!control.enabled) area.disabled = true;
+      var canSet = control.actions && control.actions.indexOf("set_value") !== -1 && !control.sensitive;
+      if (!canSet) area.readOnly = true;
+      wrap.appendChild(area);
+      if (canSet) {
+        var actions = el("div", "document-actions");
+        var set = el("button", "accent", "Set text");
+        set.type = "button";
+        set.setAttribute("aria-label", "Set text for " + (control.name || "document"));
+        if (!control.enabled) set.disabled = true;
+        set.addEventListener("click", function () {
+          sendAct(control.id, "set_value", area.value, false, set);
+        });
+        actions.appendChild(set); wrap.appendChild(actions);
       }
-    } else {
-      technicalLine = "Standard layout";
-    }
-    footer.appendChild(el("p", "small-note", technicalLine));
-    if (screen.reason) {
-      var details = el("details", "layout-details");
-      details.appendChild(el("summary", "", "Why this layout?"));
-      details.appendChild(el("p", "", screen.reason));
-      footer.appendChild(details);
-    }
+    });
+    node.appendChild(wrap);
+    return node;
+  }
+
+  function renderStatus(section, controls) {
+    var node = sectionNode("status");
+    var wrap = el("div", "status-wrap");
+    var line = el("div", "status-line");
+    var parts = [];
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (control) parts.push(String(control.name || item.label || ""));
+    });
+    line.textContent = parts.join("   ");
+    line.setAttribute("aria-label", parts.join(", "));
+    wrap.appendChild(line); node.appendChild(wrap);
+    return node;
+  }
+
+  function renderKeypad(section, controls) {
+    var node = sectionNode("keypad");
+    var grid = el("div", "keypad");
+    var columns = Number(section.columns);
+    if (!Number.isFinite(columns)) columns = 4;
+    columns = Math.max(1, Math.min(5, Math.floor(columns)));
+    grid.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      var label = item.label || control.name || "";
+      var className = "key";
+      if (DIGITS.test(label)) className += " digit";
+      if (/^=$/.test(label)) className += " equals";
+      var button = el("button", className, label);
+      button.type = "button";
+      button.setAttribute("aria-label", control.name || label);
+      if (!control.enabled) button.disabled = true;
+      var action = item.action || primaryAction(control);
+      if (action) button.addEventListener("click", function () {
+        sendAct(control.id, action, null, false, button);
+      });
+      grid.appendChild(button);
+    });
+    node.appendChild(grid);
+    return node;
+  }
+
+  function renderSide(section, controls) {
+    var node = sectionNode("side");
+    var details = el("details", "side");
+    details.appendChild(el("summary", "", "More"));
+    var body = el("div", "side-body list-layout");
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (control) body.appendChild(renderItem(item, control));
+    });
+    details.appendChild(body); node.appendChild(details);
+    return node;
+  }
+
+  function renderGeneric(section, controls, title) {
+    var role = section.role || "body";
+    var node = sectionNode(role);
+    if (section.heading) node.appendChild(el("h3", "", section.heading));
+    var layout = section.layout === "row" ? "body-row" : "list-layout";
+    var wrap = el("div", layout);
+    itemsOf(section).forEach(function (item) {
+      var control = controls[item.control];
+      if (!control) return;
+      if (control.id === state.displayId) return;
+      if (
+        state.displayId && control.type === "Text" &&
+        /^Expression is\s/i.test(String(control.name || ""))
+      ) return;
+      if (sameTitle(control, title)) return;
+      // A ComboBox button already shows its own name.
+      if (control.type === "Text" && itemsOf(section).some(function (other) {
+        var box = controls[other.control];
+        return box && box.type === "ComboBox" && box.name === control.name;
+      })) return;
+      wrap.appendChild(renderItem(item, control));
+    });
+    if (!wrap.children.length) return null;
+    node.appendChild(wrap);
+    return node;
+  }
+  function renderSection(section, controls, title) {
+    var role = section.role || "body";
+    if (role === "titlebar") return renderTitlebar(section, controls, title);
+    if (role === "tabs") return renderTabs(section, controls);
+    if (role === "toolbar") return renderToolbar(section, controls);
+    if (role === "document") return renderDocument(section, controls);
+    if (role === "status") return renderStatus(section, controls);
+    if (role === "keypad") return renderKeypad(section, controls);
+    if (role === "side") return renderSide(section, controls);
+    return renderGeneric(section, controls, title);
   }
 
   function renderItem(item, control) {
@@ -655,147 +640,159 @@
     var type = control.type || "";
     var realName = control.name || "";
     var label = item.label || realName || type || "Control";
-    var emphasis = item.emphasis || "normal";
-
-    if (type === "Text" || !actions.length || control.sensitive) {
-      if (type === "Text" && realName) label = realName;
-      return el("div", "text-control", label);
+    if (type === "Text") {
+      var text = el("div", "text-control", normalizeBreaks(realName || label));
+      if (realName) text.setAttribute("aria-label", realName);
+      return text;
     }
-
-    if (actions.indexOf("set_value") !== -1 && (type === "Edit" || actions.length === 1)) {
-      var row = el("div", "edit-row");
-      var inputId = "edit-" + control.id;
-      var labelNode = el("label", "", label);
-      labelNode.htmlFor = inputId;
+    if (type === "Edit" && actions.indexOf("set_value") !== -1) {
+      var field = el("div", "field");
       var input = el("input", "");
-      input.id = inputId;
-      input.type = "text";
-      input.autocomplete = "off";
-      input.value = control.value === null || control.value === undefined
-        ? "" : String(control.value);
+      input.type = "text"; input.autocomplete = "off";
+      input.value = control.value === null || control.value === undefined ? "" : String(control.value);
+      input.setAttribute("aria-label", realName || label);
       if (!control.enabled) input.disabled = true;
-      var setButton = el("button", "primary", "Set");
-      setButton.type = "button";
-      setButton.setAttribute("aria-label", realName ? "Set " + realName : "Set");
-      if (!control.enabled) setButton.disabled = true;
-      setButton.addEventListener("click", function () {
-        sendAct(control.id, "set_value", input.value, false, setButton);
+      var set = el("button", "accent field-set", "Set");
+      set.type = "button";
+      set.setAttribute("aria-label", realName ? "Set " + realName : "Set");
+      if (!control.enabled) set.disabled = true;
+      set.addEventListener("click", function () {
+        sendAct(control.id, "set_value", input.value, false, set);
       });
-      input.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          sendAct(control.id, "set_value", input.value, false, setButton);
-        }
+      field.appendChild(input); field.appendChild(set);
+      return field;
+    }
+    if (type === "ComboBox") {
+      var comboAction = item.action || (actions.indexOf("expand") !== -1 ? "expand" : primaryAction(control));
+      var combo = el("button", "combo-button");
+      combo.type = "button";
+      combo.appendChild(el("span", "", label));
+      var value = control.value === null || control.value === undefined ? "" : normalizeBreaks(control.value);
+      if (value !== "") combo.appendChild(el("span", "combo-value", value));
+      combo.setAttribute("aria-label", item.action ? label : (realName || label));
+      if (!control.enabled || !comboAction) combo.disabled = true;
+      if (comboAction) combo.addEventListener("click", function () {
+        sendAct(control.id, comboAction, null, false, combo);
       });
-      row.appendChild(labelNode);
-      row.appendChild(input);
-      row.appendChild(setButton);
-      for (var a = 0; a < actions.length; a += 1) {
-        if (actions[a] === "set_value") continue;
-        (function (action) {
-          var extra = el("button", "", label + " - " + actionName(action));
-          extra.type = "button";
-          extra.setAttribute(
-            "aria-label",
-            realName ? realName + " - " + actionName(action) : label + " - " + actionName(action)
-          );
-          if (!control.enabled) extra.disabled = true;
-          extra.addEventListener("click", function () {
-            sendAct(control.id, action, null, false, extra);
-          });
-          row.appendChild(extra);
-        })(actions[a]);
-      }
-      return row;
+      return combo;
     }
-
-    var box = el("div", "item-actions");
-    for (var i = 0; i < actions.length; i += 1) {
-      (function (action) {
-        var text = actions.length === 1
-          ? label
-          : label + " - " + actionName(action);
-        var className = emphasis === "danger" ? "danger"
-          : (emphasis === "primary" ? "primary" : "");
-        var button = el("button", className, text);
-        button.type = "button";
-        button.setAttribute(
-          "aria-label",
-          actions.length === 1
-            ? (realName || label)
-            : (realName ? realName + " - " + actionName(action) : text)
-        );
-        if (!control.enabled) button.disabled = true;
-        button.addEventListener("click", function () {
-          sendAct(control.id, action, null, false, button);
-        });
-        box.appendChild(button);
-      })(actions[i]);
+    if (!actions.length || control.sensitive) {
+      return el("div", "text-control", normalizeBreaks(label));
     }
-    return box;
+    var pressed = control.checked === true || control.selected === true;
+    var className = item.emphasis === "danger" ? "danger" : (item.emphasis === "primary" ? "accent" : "");
+    var button = el("button", className, /^open navigation$/i.test(label) ? "☰" : label);
+    button.type = "button";
+    if (pressed) button.insertBefore(el("span", "check-mark", "✓"), button.firstChild);
+    button.setAttribute("aria-label", item.action ? label : (realName || label));
+    if (pressed) button.setAttribute("aria-pressed", "true");
+    else if (control.checked !== undefined || control.selected !== undefined) button.setAttribute("aria-pressed", "false");
+    if (!control.enabled) button.disabled = true;
+    var act = item.action || primaryAction(control);
+    if (act) button.addEventListener("click", function () {
+      sendAct(control.id, act, null, false, button);
+    });
+    return button;
   }
-
-  // Actions and confirmation ----------------------------------------------
+  function joinSections(sections, controls) {
+    var joined = [];
+    var lastSingle = false;
+    sections.forEach(function (section) {
+      var items = itemsOf(section);
+      var only = items.length === 1 ? controls[items[0].control] : null;
+      var single = section.role === "body" && Boolean(only) && only.type === "Button";
+      var last = joined[joined.length - 1];
+      if (last && ((section.role === "side" && last.role === "side") || (single && lastSingle))) {
+        last.items = last.items.concat(items);
+      } else {
+        joined.push(Object.assign({}, section, { items: items.slice() }));
+      }
+      lastSingle = single;
+    });
+    return joined;
+  }
+  function isCalculatorDisplay(control) {
+    return Boolean(control) && control.type === "Text" && /^Display is\s/i.test(String(control.name || ""));
+  }
+  function renderScreen() {
+    var screen = state.screen || {};
+    var snapshot = state.snapshot || {};
+    var title = screen.title || (snapshot.window && snapshot.window.title) || "Window";
+    document.title = "Pocket - " + title;
+    showView("screen-view");
+    var meta = $("screen-meta");
+    meta.replaceChildren();
+    if (snapshot.truncated) meta.appendChild(el("p", "notice", "Only the first controls are shown."));
+    if (snapshot.empty_reason) meta.appendChild(el("p", "notice", snapshot.empty_reason));
+    var controls = controlsMap(snapshot);
+    var displayControl = state.displayId ? controls[state.displayId] : null;
+    // Only a calculator result is drawn large; other text stays in its place.
+    if (!isCalculatorDisplay(displayControl)) { displayControl = null; state.displayId = null; }
+    var calculator = renderCalculator(controls, displayControl);
+    var container = $("screen-sections");
+    container.replaceChildren();
+    var sections = joinSections(Array.isArray(screen.sections) ? screen.sections : [], controls);
+    sections.forEach(function (section) {
+      if (calculator && itemsOf(section).some(function (item) { return item.control === state.displayId; })) {
+        container.appendChild(calculator);
+      }
+      var node = renderSection(section, controls, title);
+      if (node) container.appendChild(node);
+    });
+    var selectedTab = container.querySelector(".tab.selected");
+    if (selectedTab && selectedTab.scrollIntoView) {
+      selectedTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    if (calculator) fitDisplay(calculator.querySelector(".display"));
+    var footer = $("screen-footer");
+    footer.replaceChildren();
+    footer.appendChild(el("p", "small-note",
+      "Arranged by Pocket's layout rules, " +
+      (Array.isArray(snapshot.controls) ? snapshot.controls.length : 0) + " controls checked"));
+  }
 
   async function sendAct(controlId, action, value, confirmed, triggerButton) {
     if (state.busy || !state.snapshot) return;
     state.busy = true;
     if (triggerButton) triggerButton.disabled = true;
     clearMessage();
-    var body = {
-      snapshot_id: state.snapshot.snapshot_id,
-      control: controlId,
-      action: action,
-      value: value,
-      confirmed: !!confirmed
-    };
-    var res = await api("/api/act", { method: "POST", body: body });
+    var res = await api("/api/act", {
+      method: "POST",
+      body: {
+        snapshot_id: state.snapshot.snapshot_id,
+        control: controlId, action: action, value: value, confirmed: !!confirmed
+      }
+    });
     state.busy = false;
-    if (triggerButton && triggerButton.isConnected) {
-      triggerButton.disabled = false;
-    }
+    if (triggerButton && triggerButton.isConnected) triggerButton.disabled = false;
     if (res.ok) {
+      applyTheme(res.data.theme);
       state.screen = res.data.screen;
       state.snapshot = res.data.snapshot;
       state.displayId = res.data.display_control || null;
       renderScreen();
       return;
     }
-    if (res.status === 401) {
-      showPair("Pair with the code shown in the Pocket window on your computer.");
-      return;
-    }
+    if (res.status === 401) { showPair("Pair with the code shown in the Pocket window."); return; }
     if (res.status === 409 && res.data && res.data.error === "confirm") {
       var name = res.data.name || controlId;
-      var question = action === "press"
-        ? "Press " + name + "?"
-        : actionName(action) + " " + name + "?";
+      var question = action === "press" ? "Press " + name + "?" : actionName(action) + " " + name + "?";
       var okText = action === "press" ? "Press it" : actionName(action) + " it";
-      openConfirm(
-        question,
-        okText,
-        function () {
-          sendAct(controlId, action, value, true, null);
-        }
-      );
+      openConfirm(question, okText, function () {
+        sendAct(controlId, action, value, true, null);
+      });
       return;
     }
+    if (res.status === 409 && res.data && res.data.error === "changed") { showChanged(); return; }
     if (res.status === 410 && res.data && res.data.error === "old snapshot") {
-      showMessage(
-        (res.data && res.data.message) ||
-          "This screen is out of date. Refresh to load the current window.",
-        "info"
-      );
+      showMessage((res.data && res.data.message) || "This screen is out of date. Refresh to load the current window.", "info");
       return;
     }
     if (res.status === 410 && res.data && res.data.error === "window is gone") {
       await loadWindows("The window is gone. Choose another window.");
       return;
     }
-    showMessage(
-      (res.data && res.data.message) || "That action did not work.",
-      "info"
-    );
+    showMessage((res.data && res.data.message) || "That action did not work.", "info");
   }
 
   function openConfirm(text, okText, onConfirm) {
@@ -805,67 +802,39 @@
     $("confirm-overlay").hidden = false;
     $("confirm-cancel").focus();
   }
-
-  function closeConfirm() {
-    confirmCallback = null;
-    $("confirm-overlay").hidden = true;
-  }
-
+  function closeConfirm() { confirmCallback = null; $("confirm-overlay").hidden = true; }
   $("confirm-cancel").addEventListener("click", closeConfirm);
   $("confirm-ok").addEventListener("click", function () {
-    var callback = confirmCallback;
-    closeConfirm();
-    if (callback) callback();
+    var callback = confirmCallback; closeConfirm(); if (callback) callback();
   });
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && !$("confirm-overlay").hidden) {
-      closeConfirm();
-    }
+    if (ev.key === "Escape" && !$("confirm-overlay").hidden) closeConfirm();
   });
 
-  // Start -----------------------------------------------------------------
-
+  $("back-button").addEventListener("click", function () { loadWindows(); });
+  $("refresh-button").addEventListener("click", function () {
+    if (state.handle !== null) loadScreen(state.handle); else loadWindows();
+  });
   $("pair-button").addEventListener("click", pair);
   $("pair-code").addEventListener("input", function () {
-    var input = $("pair-code");
-    input.value = input.value.replace(/\D/g, "").slice(0, 6);
+    this.value = this.value.replace(/\D/g, "").slice(0, 6);
   });
   $("pair-code").addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      pair();
-    }
+    if (ev.key === "Enter") { ev.preventDefault(); pair(); }
   });
   window.addEventListener("resize", function () {
-    if (state.screen) {
-      fitGrids();
-      fitDisplay($("screen-display"));
-    }
+    if (state.screen) fitDisplay(document.querySelector(".display"));
   });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      if (state.screen) {
-        fitGrids();
-        fitDisplay($("screen-display"));
-      }
-    });
-  }
 
   async function start() {
     var res = await api("/api/status");
-    if (!res.ok) {
-      showPair((res.data && res.data.message) || "Could not reach Pocket.");
-      return;
-    }
-    if (!res.data || res.data.paired !== true) {
-      showPair();
-      return;
-    }
+    if (!res.ok) { showPair((res.data && res.data.message) || "Could not reach Pocket."); return; }
+    if (!res.data || res.data.paired !== true) { showPair(); return; }
     await loadWindows();
   }
-
   start();
 })();
 </script>
 </body>
 </html>
+

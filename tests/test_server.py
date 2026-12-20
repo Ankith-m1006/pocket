@@ -568,6 +568,63 @@ def test_window_gone_has_a_clear_message(env):
     assert "gone" in payload["message"].lower()
 
 
+def test_set_value_returns_409_changed_without_acting_when_live_value_differs(env):
+    backend, _, port = env
+    _, _, _, cookie = pair(port)
+    status, headers, payload = request(
+        port, "GET", "/api/screen?handle=101", cookie=cookie
+    )
+    assert status == 200
+    snapshot_id = payload["snapshot"]["snapshot_id"]
+    session = backend.last_session
+    session.live_value = lambda control_id: "changed on the computer"
+
+    status, headers, payload = request(
+        port,
+        "POST",
+        "/api/act",
+        {
+            "snapshot_id": snapshot_id,
+            "control": "c7",
+            "action": "set_value",
+            "value": "typed text",
+            "confirmed": False,
+        },
+        cookie=cookie,
+    )
+    assert status == 409
+    assert payload == {"error": "changed"}
+    assert session.calls == []
+
+
+def test_set_value_proceeds_when_live_value_matches_after_line_breaks(env):
+    backend, _, port = env
+    _, _, _, cookie = pair(port)
+    status, headers, payload = request(
+        port, "GET", "/api/screen?handle=101", cookie=cookie
+    )
+    assert status == 200
+    snapshot_id = payload["snapshot"]["snapshot_id"]
+    session = backend.last_session
+    session.live_value = lambda control_id: "hi"
+
+    status, headers, payload = request(
+        port,
+        "POST",
+        "/api/act",
+        {
+            "snapshot_id": snapshot_id,
+            "control": "c7",
+            "action": "set_value",
+            "value": "hi",
+            "confirmed": False,
+        },
+        cookie=cookie,
+    )
+    assert status == 200
+    assert session.calls == [(snapshot_id, "c7", "set_value", "hi")]
+
+
 def test_all_uia_calls_run_on_one_worker_thread(env):
     backend, _, port = env
     _, _, _, cookie = pair(port)
@@ -605,7 +662,7 @@ def test_page_is_one_file_with_no_external_requests_or_unsafe_html():
     assert "window.confirm" not in html
     assert "textContent" in html
     assert "prefers-color-scheme: dark" in html
-    assert "min-height: 48px" in html
+    assert "min-height: 44px" in html
     assert "viewport" in html
     assert "<link" not in html.lower()
     assert not re.search(r"<script[^>]+src=", html, re.I)

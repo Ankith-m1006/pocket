@@ -1,9 +1,11 @@
-"""Short signs for Calculator-like controls.
+"""Short signs for Calculator-like controls, plus label cleanup helpers.
 
 The short signs are only used when a window clearly looks like a calculator:
 at least eight of the known control names must be present in the same window.
 A lone "Square" in a drawing program must stay "Square".
 """
+
+import re
 
 SHORT_SIGNS = {
     "zero": "0",
@@ -28,7 +30,25 @@ SHORT_SIGNS = {
     "square": "x\u00b2",
     "reciprocal": "1/x",
     "backspace": "\u232b",
+    "clear all memory": "MC",
+    "memory recall": "MR",
+    "memory add": "M+",
+    "memory subtract": "M\u2212",
+    "memory store": "MS",
 }
+
+CAPTION_LABELS = {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close",
+}
+
+# A trailing keyboard shortcut hint such as " (Ctrl+B)" or " (Ctrl+Shift+X)".
+_SHORTCUT_HINT = re.compile(
+    r"\s*\((?=[^)]*(?:ctrl|alt|shift|win|cmd|f\d+|\+))[^)]*\)\s*$",
+    re.IGNORECASE,
+)
 
 MIN_SHORT_NAMES = 8
 
@@ -36,6 +56,24 @@ MIN_SHORT_NAMES = 8
 def normalize_name(name):
     """Case-insensitive, whitespace-normalized control name."""
     return " ".join(str(name or "").split()).casefold()
+
+
+def strip_shortcut_hint(name):
+    """Drop a trailing keyboard shortcut hint like ' (Ctrl+B)'."""
+    text = str(name or "")
+    stripped = _SHORTCUT_HINT.sub("", text).strip()
+    return stripped or text
+
+
+def caption_label(name):
+    """The short caption label for Minimize/Maximize/Restore/Close, or None."""
+    normalized = normalize_name(name)
+    if not normalized:
+        return None
+    if normalized in CAPTION_LABELS:
+        return CAPTION_LABELS[normalized]
+    first = normalized.split(" ", 1)[0]
+    return CAPTION_LABELS.get(first)
 
 
 def short_label(name):

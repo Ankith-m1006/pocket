@@ -8,7 +8,7 @@ from .reader import (
     session_for,
 )
 from .checker import check_screen, fallback_screen, needs_confirmation
-from .writer import ai_screen, write_screen
+from .writer import write_screen
 
 __all__ = [
     "ReaderError",
@@ -19,6 +19,5 @@ __all__ = [
     "check_screen",
     "fallback_screen",
     "needs_confirmation",
-    "ai_screen",
     "write_screen",
 ]

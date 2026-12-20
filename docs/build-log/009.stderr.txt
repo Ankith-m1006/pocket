@@ -1,0 +1,14 @@
+2026-12-19T17:08:32.612162Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\user\hacktober-2026\hackathons\fireworks-buildathon\pocket\pocket\server.py:
+            if not _has_choices(screen):
+                self._open_menus.pop(handle, None)
+        return {
+            "screen": screen,
+            "snapshot": snapshot,
+            "display_control": pinned.get("id") if pinned is not None else None,
+        }
+2026-12-19T17:08:47.621010Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\user\hacktober-2026\hackathons\fireworks-buildathon\pocket\pocket\server.py:
+        self._pinned_displays[handle] = dict(control)
+        return control
+               and len(control.get("rect")) >= 4
+               else 0
+2026-12-19T17:12:44.688682Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"Failed to create unified exec process: CreateProcessAsUserW failed: 206 (The filename or extension is too long.) | cwd=C:\\\\Users\\\\user\\\\hacktober-2026\\\\hackathons\\\\fireworks-buildathon\\\\pocket | cmd=C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe -Command \\\"try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}\\n@'\\n<!DOCTYPE html>…43061 chars truncated…await api(\\\\\\\"/api/status\\\\\\\");\\n    if (!res.ok) { showPair((res.data && res.data.message) || \\\\\\\"Could not reach Pocket.\\\\\\\"); return; }\\n    if (!res.data || res.data.paired !== true) { showPair(); return; }\\n    await loadWindows();\\n  }\\n  start();\\n})();\\n</script>\\n</body>\\n</html>\\n'@ | Set-Content -Encoding UTF8 pocket\\\\static\\\\index.html\\\" | env_u16_len=7276 | si_flags=256 | creation_flags=134743040\")" }

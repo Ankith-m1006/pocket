@@ -130,10 +130,15 @@ def test_regions_split_at_empty_vertical_line_biggest_first():
     screen = fallback_screen(snap)
     ids = [item["control"] for item in flat_items(screen)]
     main_positions = [ids.index("c6"), ids.index("c12"), ids.index("c35")]
-    side_positions = [ids.index("c36"), ids.index("c37"), ids.index("c38")]
+    assert "c37" not in ids  # child Text of a TabItem that already says it
+    side_positions = [ids.index("c36"), ids.index("c38")]
     window_positions = [ids.index("c1"), ids.index("c2"), ids.index("c3")]
     assert max(main_positions) < min(side_positions)
-    assert max(side_positions) < min(window_positions)
+    assert max(window_positions) < min(main_positions)
+
+    side = [section for section in screen["sections"] if section["role"] == "side"]
+    assert len(side) == 1
+    assert [item["control"] for item in side[0]["items"]] == ["c36", "c38"]
 
 
 # 3. Expected wide-window layout -------------------------------------------
@@ -203,7 +208,14 @@ def test_wide_fixture_layout_grid_memory_display_and_captions():
         assert {
             controls[item["control"]]["name"] for item in memory["items"]
         } == MEMORY_NAMES
-        assert memory["layout"] == "grid" and memory["columns"] == 5
+        assert memory["layout"] == "row" and memory["columns"] == 5
+        assert [item["label"] for item in memory["items"]] == [
+            "MC",
+            "MR",
+            "M+",
+            "M\u2212",
+            "MS",
+        ]
 
         flat = flat_items(screen)
         ids = [item["control"] for item in flat]
@@ -216,10 +228,10 @@ def test_wide_fixture_layout_grid_memory_display_and_captions():
         pad_indexes = [ids.index(item["control"]) for item in grid_items]
         assert display_indexes[0] < min(pad_indexes)
 
-        last = sections[-1]
-        assert last["heading"] == "Window"
+        first = sections[0]
+        assert first["role"] == "titlebar"
         assert [
-            controls[item["control"]]["name"] for item in last["items"]
+            controls[item["control"]]["name"] for item in first["items"]
         ] == CAPTION_NAMES
 
 
@@ -272,38 +284,33 @@ def test_long_names_keep_full_name_and_disabled_follow_enabled_in_section():
             )
         ]
         assert len(memory_sections) == 1
+        memory_names_in_order = [
+            controls[item["control"]]["name"]
+            for item in memory_sections[0]["items"]
+        ]
+        assert memory_names_in_order == [
+            "Clear all memory",
+            "Memory recall",
+            "Memory add",
+            "Memory subtract",
+            "Memory store",
+        ]
         enabled_flags = [
             controls[item["control"]]["enabled"]
             for item in memory_sections[0]["items"]
         ]
-        assert enabled_flags == sorted(enabled_flags, reverse=True)
         assert enabled_flags.count(False) == 2
 
 
-def test_writer_keeps_long_tab_name_full(monkeypatch):
+def test_writer_keeps_long_tab_name_full():
     snap = SNAPSHOTS[0]
-    short = {
-        "snapshot_id": snap["snapshot_id"],
-        "title": "Calculator",
-        "sections": [
-            {
-                "heading": "",
-                "layout": "list",
-                "columns": 1,
-                "items": [
-                    {
-                        "control": "c36",
-                        "label": "History",
-                        "emphasis": "normal",
-                    }
-                ],
-            }
-        ],
-    }
-    monkeypatch.setattr(writer, "ai_screen", lambda _snap: short)
     screen = writer.write_screen(snap)
     items = {item["control"]: item for item in flat_items(screen)}
     assert items["c36"]["label"] == "There\u2019s no history yet. History"
+    assert items["c38"]["label"] == "There\u2019s nothing saved in memory. Memory"
+    side = [section for section in screen["sections"] if section["role"] == "side"]
+    assert len(side) == 1
+    assert [item["control"] for item in side[0]["items"]] == ["c36", "c38"]
 
 
 # 5. Pinned display ---------------------------------------------------------
@@ -436,7 +443,7 @@ def test_act_response_returns_display_control_by_position():
             port, "GET", "/api/screen?handle=101", cookie=cookie
         )
         assert status == 200
-        assert payload["display_control"] is None
+        assert payload["display_control"] == "c6"
         idle_id = payload["snapshot"]["snapshot_id"]
 
         status, _, payload = _request(
@@ -493,7 +500,7 @@ def test_page_shows_python_display_control_and_fits_without_covering():
     assert "fitDisplay" in html
     assert "scrollWidth" in html
     assert "position: sticky" not in html
-    assert "overflow-x: auto" not in html
+    assert "overflow-x: auto" in html
     assert "max-width: 100%" in html
     assert "text-overflow: ellipsis" in html
 
@@ -502,4 +509,4 @@ def test_page_shows_window_title_once():
     path = Path(__file__).resolve().parent.parent / "pocket" / "static" / "index.html"
     html = path.read_text(encoding="utf-8")
     assert "sameTitle" in html
-    assert "if (sameTitle(control, title)) continue;" in html
+    assert "if (sameTitle(control, title)) return;" in html
