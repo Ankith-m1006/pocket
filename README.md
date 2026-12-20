@@ -53,7 +53,7 @@ Pocket makes no AI model calls while it runs. It needs no API key and no paid AP
 Built from 17 December 2026 for the Fireworks Ultra-fast Buildathon.
 
 - **Codex CLI through Fireworks Nexus**, set to open models only, wrote the program code and tests from short briefs.
-- **Claude Code** planned the work, wrote the briefs, reviewed the code and tested it on real programs.
+- **Claude Code** planned the work, wrote the briefs, reviewed the code, tested it on real programs and made some fixes by hand.
 
 The briefs and reviews, including what went wrong, are in [docs/build-log](docs/build-log).
 
