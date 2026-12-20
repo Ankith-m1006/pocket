@@ -23,9 +23,13 @@ Good first programs: Calculator, Character Map and Notepad.
 1. **Reader:** lists one window's controls through Windows UI Automation.
 2. **Layout rules:** plain code arranges them for a phone, using where they sit in the real window.
 3. **Checker:** rejects any button that is not in the real window, and adds any usable one that was left out.
-4. **Phone page:** shows the screen. Each tap goes back to the real control, then the window is read again.
+4. **Phone page:** shows the screen in a Windows-like style, using your Windows dark or light mode and accent colour. Each tap goes back to the real control, then the window is read again.
 
 Pocket makes no AI model calls while it runs. It needs no API key and no paid API.
+
+| Calculator | Character Map |
+|---|---|
+| ![Calculator on a phone-size screen](docs/screens/009-calculator.png) | ![Character Map on a phone-size screen](docs/screens/009-character-map.png) |
 
 ## Safety
 
@@ -41,6 +45,8 @@ Pocket makes no AI model calls while it runs. It needs no API key and no paid AP
 - Programs running as administrator cannot be read.
 - Some programs expose little. Character Map's character grid, for example, cannot be read.
 - One phone can pair at a time.
+- The look is close to Windows, not identical: buttons are bigger and some rows wrap.
+- Notepad gets slower with many tabs open (about 1.3 seconds a tap with 12 tabs).
 
 ## How it was built
 
